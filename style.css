@@ -506,3 +506,50 @@ textarea.code{background:#fbf9f4}
 .card .txt ul,.card .txt ol,.card .qtext ul,.card .qtext ol,.preview ul,.preview ol,.editor ul,.editor ol{margin:4px 0;padding-left:22px;white-space:normal}
 .card li,.preview li,.editor li{white-space:pre-wrap;margin:1px 0}
 .card li::marker,.preview li::marker,.editor li::marker{color:var(--brown-2)}
+
+/* ---------- note formatting phase 2: toolbar above the note/question editors (look approved in mockups/note-formatting.html) ---------- */
+.fmt-wrap{position:relative}
+.fmt-bar{display:inline-flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px;
+  box-shadow:0 3px 10px rgba(84,68,125,.10);margin-bottom:6px;position:relative;z-index:3}
+.fmt-bar .sep{width:1px;height:18px;background:var(--line);margin:0 4px}
+.fb{border:0;background:transparent;border-radius:7px;min-width:28px;height:28px;padding:0 6px;display:inline-grid;place-items:center;
+  font-size:14px;font-weight:800;color:var(--ink);position:relative;cursor:pointer}
+.fb:hover{background:#f3ede1}
+.fb.on{background:var(--brown-soft);color:var(--brown)}
+.fb.i{font-style:italic;font-family:Georgia,serif;font-weight:700}
+.fb.u{text-decoration:underline;text-underline-offset:2px}
+.fb .lst{font-size:12px;font-weight:800;letter-spacing:-.02em}
+.fb.color{gap:0;padding:0 5px 0 7px;display:inline-flex;align-items:center}
+.fb.color .a{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-size:14px}
+.fb.color .a i{display:block;width:13px;height:3px;border-radius:2px;margin-top:2px;background:var(--ink)}
+.fb.color .car{font-size:9px;color:var(--muted);margin-left:3px}
+.fb.hl-btn{font-size:15px}
+.fb.hl-btn::after{content:"";position:absolute;left:7px;right:7px;bottom:4px;height:3px;border-radius:2px;background:#f8eba0}
+@media (hover:hover){
+  .fb[data-tip]:hover::before{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);
+    background:var(--violet-dark);color:#fff;font:700 11px/1 system-ui,sans-serif;padding:5px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;z-index:50;box-shadow:0 3px 10px rgba(0,0,0,.18);font-style:normal;text-decoration:none}
+}
+.fb.on[data-pop]:hover::before{display:none} /* no tooltip over an open menu */
+.fmt-wrap .pop{position:absolute;top:40px;z-index:20;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,.18);padding:8px 10px;animation:fpop .16s ease}
+@keyframes fpop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.fmt-wrap .pop[hidden]{display:none}
+.cmenu{display:flex;align-items:center;gap:6px}
+.sw{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0;cursor:pointer}
+.sw:hover{box-shadow:0 0 0 2px var(--brown-2)}
+.sw.on{box-shadow:0 0 0 2px var(--brown)}
+.cmenu .def{border:0;background:transparent;font-size:12px;font-weight:800;color:var(--muted);padding:3px 6px;border-left:1px solid var(--line);margin-left:2px;border-radius:0;cursor:pointer}
+.cmenu .def:hover{color:var(--ink);text-decoration:underline}
+.lfield{display:flex;align-items:center;gap:6px;width:min(330px,70vw)}
+.lfield input{flex:1;border:1.5px solid var(--field);border-radius:8px;padding:5px 8px;font-size:13px;outline:none;background:#fffef9;color:var(--ink)}
+.lfield input:focus{border-color:var(--field-focus)}
+.lfield input.bad{border-color:#c94448}
+.lfield .btn{padding:4px 10px;font-size:12px}
+/* the card being edited, with its toolbar above it */
+.edit-wrap{display:flex;flex-direction:column;align-items:stretch}
+.edit-wrap .fmt-wrap{align-self:flex-start}
+.card.editing{cursor:default}
+.edit-wrap .hint{font-size:11px;color:var(--faint);margin-top:4px}
+.btn.sure{color:#c94448}
+/* highlight inside the editor (a background span, so the browser can split and remove it) */
+.editor span[style*="background"]{border-radius:3px;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.editor a{color:#4275af;text-decoration:underline;text-underline-offset:2px}

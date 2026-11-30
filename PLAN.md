@@ -102,8 +102,8 @@ One chat per phase (phases 0 and 1 can share one). Before publishing any phase: 
 
 0. ✅ **Mockup** (done 30 Nov 2026): toolbar, colours, highlight, floating highlight button, colour menu and link field approved; open questions answered (see §6). Also decided: whiter page and Patrick Hand font (see "App-wide style changes").
 1. ✅ **Style + format + rendering** (published 30 Nov 2026, PR #1; see "Phase 1 notes" below): first the app-wide style changes (page colour, Patrick Hand), checked on every section with screenshots. Then: markers ↔ HTML parser, cards/preview/History show formatting, search and exports strip markers. Tested with old notes and hand-written sample notes. No new editing features yet (no toolbar).
-2. **Toolbar in note/question editors** (new + edit): B/I/U, lists, `* ` and `1. ` shortcuts, link (button + paste on selection), colours, keyboard shortcuts, new Enter/save/Esc behaviour, updated hints.
-3. **Highlight:** toolbar button + floating button on saved cards + "Remove highlight".
+2. 🔶 **Toolbar in note/question editors** (built 30 Nov 2026, PR open, see "Phase 2 notes"; new + edit): B/I/U, lists, `* ` and `1. ` shortcuts, link (button + paste on selection), colours, keyboard shortcuts, new Enter/save/Esc behaviour, updated hints.
+3. **Highlight:** ~~toolbar button + ⌘⇧H~~ (done in phase 2) + floating button on saved cards + "Remove highlight".
 4. **Answers:** question answers and exercise answers (Code off) move from `<textarea>` to the same editor; Code toggle rules.
 
 ## 6. Risks and open questions
@@ -131,3 +131,13 @@ One chat per phase (phases 0 and 1 can share one). Before publishing any phase: 
 - **Escaping:** when a note is saved, `\` `*` `[` `{`, doubled `+`/`=`, and `- ` / `1. ` at the start of a line get a `\`. Saving an unchanged old note is still "not edited" (`saveEditing()` compares with `canon()`).
 - **Lists:** empty lines right before/after a list are dropped (the list margin makes the space). Lines starting with `- `, `* ` or `1. ` in old notes now show as lists.
 - **Tests:** 45 parser checks (round trips, escapes, links, safety: `javascript:` links stay text, HTML is escaped) + headless Chrome screenshots of Notes, editing, search, Full plan.
+
+## 8. Phase 2 notes (built 30 Nov 2026)
+
+- **Code:** a "toolbar and keys" block in `app.js` right after the parser: `fmtBar(target)` (markup, `target` = `composer` or `edit`), `fmtExec()` (restores the saved selection, then `execCommand` with `styleWithCSS` off), `toggleHl()`, `setColor()`, link field (`openLinkPop`, `addLink`), `listShortcut()`, `editorKey()` (all keys of the note editors), `cancelComposer()` / `cancelEditing()` with `askSure()`, `saveComposer(outside)`. Styles at the end of `style.css`.
+- **Editor HTML:** `fmtHtml(t, true)` now writes colours as `<font color="#…">` and highlight as `<span style="background-color:#f8eba0">` (cards still use `.fc-*` classes and `<mark>`). This lets Chrome's own `foreColor` / `hiliteColor` split, replace and remove them; "Default" = `foreColor` with the ink colour, which `serialize()` ignores.
+- **serialize() changes:** a colour counts only if it is (almost) exactly a palette colour (no more "nearest" for ink, the question violet or colours Chrome copies when lines are joined); a background counts as highlight only if it is yellowish (not the editor's near-white).
+- **Enter:** outside lists `insertLineBreak` (Chrome writes a `\n` in the pre-wrap editor; `serialize()` keeps it); inside lists the browser's own Enter (new bullet, empty bullet ends the list).
+- **Click outside:** the existing capture-phase `mousedown` handler now also saves the composer; dragging a scrollbar doesn't count. The edit card and its toolbar live in `.edit-wrap`.
+- **Not changed:** answers (question answers, `#cAns`, exercise answers) keep their old keys until phase 4. Floating highlight button = phase 3.
+- **Tests:** headless Chrome driven over CDP with real key presses: lists by `- `/`*`+Tab/`1. `, Enter on empty bullet, ⌘B, ⌘⇧H toggle, colours (red → part blue → Default), link field, URL paste on selection, ⌘Enter, Esc "Sure?", click outside / on a tab saves, empty composer closes, old notes saved unchanged stay "not edited", Notes section editing. Not testable headless: Grammarly, and whether Brave lets the page take ⌘⇧H.
