@@ -101,7 +101,7 @@ Feature plan for My Study Journal. Decided with René on 30 Nov 2026. Read `CLAU
 One chat per phase (phases 0 and 1 can share one). Before publishing any phase: René exports a backup, then screenshots → René's OK → push to `main` → update `CLAUDE.md`.
 
 0. ✅ **Mockup** (done 30 Nov 2026): toolbar, colours, highlight, floating highlight button, colour menu and link field approved; open questions answered (see §6). Also decided: whiter page and Patrick Hand font (see "App-wide style changes").
-1. **Style + format + rendering:** first the app-wide style changes (page colour, Patrick Hand), checked on every section with screenshots. Then: markers ↔ HTML parser, cards/preview/History show formatting, search and exports strip markers. Tested with old notes and hand-written sample notes. No new editing features yet (no toolbar).
+1. 🔨 **Style + format + rendering** (built 30 Nov 2026 on branch `note-formatting-phase-1`, waiting for René's OK; see "Phase 1 notes" below): first the app-wide style changes (page colour, Patrick Hand), checked on every section with screenshots. Then: markers ↔ HTML parser, cards/preview/History show formatting, search and exports strip markers. Tested with old notes and hand-written sample notes. No new editing features yet (no toolbar).
 2. **Toolbar in note/question editors** (new + edit): B/I/U, lists, `* ` and `1. ` shortcuts, link (button + paste on selection), colours, keyboard shortcuts, new Enter/save/Esc behaviour, updated hints.
 3. **Highlight:** toolbar button + floating button on saved cards + "Remove highlight".
 4. **Answers:** question answers and exercise answers (Code off) move from `<textarea>` to the same editor; Code toggle rules.
@@ -122,3 +122,12 @@ One chat per phase (phases 0 and 1 can share one). Before publishing any phase: 
 2. Turning "</> Code" on for an answer that has formatting **drops the formatting**, after the "Sure? Click again" confirm.
 3. The 🖼 image button **moves into the toolbar**, at the end.
 4. Hex values: see the palette table in §2.
+
+## 7. Phase 1 notes (built 30 Nov 2026)
+
+- **Code:** one "note formatting" block in `app.js`: `inlineHtml()` (one line → HTML, markers matched in pairs with a stack, so unclosed or crossing markers just stay visible as text), `fmtHtml(t, edit)` (lines, lists, images; `edit` = editor version with `<br>`), `plain()` (search text), `serialize()` (editor HTML → markers, also reads `<strong>`, `<font color>`, `style="…"` and maps colours to the nearest palette colour), `canon()` (text after a round trip through the editor).
+- **Answers** (question answers, exercise answers) still use the old `linkify()`: they become formatted in phase 4.
+- **Old notes:** a single `*` is italic only at word edges, so `a*b*c` and `2*3*4` stay as written. Downside (for phase 2): italic on *part* of a word can't be stored. `5 * 3 * 2` (with spaces) also stays as written.
+- **Escaping:** when a note is saved, `\` `*` `[` `{`, doubled `+`/`=`, and `- ` / `1. ` at the start of a line get a `\`. Saving an unchanged old note is still "not edited" (`saveEditing()` compares with `canon()`).
+- **Lists:** empty lines right before/after a list are dropped (the list margin makes the space). Lines starting with `- `, `* ` or `1. ` in old notes now show as lists.
+- **Tests:** 45 parser checks (round trips, escapes, links, safety: `javascript:` links stay text, HTML is escaped) + headless Chrome screenshots of Notes, editing, search, Full plan.
