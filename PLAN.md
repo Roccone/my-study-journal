@@ -23,11 +23,33 @@ Feature plan for My Study Journal. Decided with René on 30 Nov 2026. Read `CLAU
 | Text colour | Toolbar "A" button → 5 swatches + "Default" (removes colour). Palette below |
 | Highlight | Toolbar 🖍 button (+ ⌘⇧H) while editing; **and** on saved cards: select text → a small floating "🖍 Highlight" button appears above the selection → click = highlighted and saved. Selecting highlighted text shows "Remove highlight" |
 
-**Colour palette (text):** brick red, ochre, sage green, dusty blue, warm orange/terracotta. Based on the app's tab colours, but darker so they read well on the paper background (contrast ≥ 4.5:1 on `#fbf8f1`). Final hex values chosen in the mockup.
+**Colour palette (text)** — final, approved in the phase 0 mockup (30 Nov 2026). Based on the app's tab colours, darkened only as much as needed to stay readable on the page (`#fefdfa`) and on white cards:
 
-**Highlight colour:** soft pastel yellow, like a Stabilo Boss *Pastel* (milky, not neon). Starting point `#f8eba0`, final value in the mockup. It must look clearly different from the ochre text colour.
+| Colour | Marker | Hex | Contrast on page / white card |
+| --- | --- | --- | --- |
+| Brick red | `{red}` | `#c94448` | 4.7 / 4.8 |
+| Ochre (golden) | `{ochre}` | `#987804` | 4.1 / 4.2 |
+| Sage green | `{green}` | `#507e41` | 4.7 / 4.8 |
+| Dusty blue | `{blue}` | `#4275af` | 4.7 / 4.8 |
+| Wisteria (glicine) | `{purple}` | `#9559b8` | 4.7 / 4.8 |
 
-**Toolbar:** sits above the card (outside it), visible only while writing or editing. Also shown when writing a new note/question. Order: B · I · U | • list · 1. list | 🔗 | A ▾ | 🖍.
+- Ochre is deliberately a bit under 4.5:1: René wanted it lighter and more golden. Fine for coloured words and short passages.
+- Wisteria replaces the terracotta of the first plan. It is lighter and pinker than the app's UI violet (`#6d5a96`), so coloured text doesn't look like app text.
+- An earlier, darker round was rejected: the colours looked too much alike.
+
+**Highlight colour:** `#f8eba0`, soft pastel yellow like a Stabilo Boss *Pastel* (milky, not neon). Clearly different from ochre text.
+
+**Toolbar:** sits above the card (outside it), visible only while writing or editing. Also shown when writing a new note/question. White bar, rounded, small shadow; active formats show in violet (`--brown-soft` background). Order: B · I · U | • list · 1. list | 🔗 · A ▾ · 🖍 | 🖼. The 🖼 image button moves from the header row into the toolbar (header keeps only Cancel / ✓ Done). The line under "A" shows the colour at the cursor; the line under 🖍 shows the highlight colour. Colour menu = 5 round swatches + "Default"; link field = small inline field under the toolbar (Enter adds, Esc closes).
+
+**Floating highlight button** (saved cards): dark violet pill (`--violet-dark`) with a small arrow, centred above the drag-selection: "🖍 Highlight", or "Remove highlight" when the selection is already highlighted.
+
+**Mockup:** `mockups/note-formatting.html` (open it in the browser; sections ① and ④ are live).
+
+### App-wide style changes (decided in phase 0)
+
+- **Page colour:** paper `--paper` goes from `#fbf8f1` to a whiter `#fefdfa` (all pages, cover back, modals). Check that `--paper-2`, the dot grid and white cards still look right next to it.
+- **Handwriting font:** Patrick Hand (Google Fonts, one weight only) replaces Caveat for `--hand` (titles, dates, cover hint, empty states). Its letters look bigger than Caveat's at the same size: reduce the sizes (about 15–20%) and use weight 400 instead of 700.
+- Body font stays **Nunito**.
 
 ### Later (not now)
 
@@ -61,7 +83,7 @@ Feature plan for My Study Journal. Decided with René on 30 Nov 2026. Read `CLAU
   | italic | `*text*` |
   | underline | `++text++` |
   | highlight | `==text==` |
-  | colour | `{red}text{/}`, also `{ochre}`, `{green}`, `{blue}`, `{orange}` |
+  | colour | `{red}text{/}`, also `{ochre}`, `{green}`, `{blue}`, `{purple}` |
   | link | `[text](https://…)` |
   | bullet / numbered | line starting with `- ` / `1. ` |
   | image | `[[img:id]]` (unchanged) |
@@ -78,8 +100,8 @@ Feature plan for My Study Journal. Decided with René on 30 Nov 2026. Read `CLAU
 
 One chat per phase (phases 0 and 1 can share one). Before publishing any phase: René exports a backup, then screenshots → René's OK → push to `main` → update `CLAUDE.md`.
 
-0. **Mockup:** static HTML/screenshots of the toolbar, the 5 colours, the highlight colour, the floating highlight button, and the colour menu. René approves the look and the final hex values, and answers the open questions below.
-1. **Format + rendering:** markers ↔ HTML parser, cards/preview/History show formatting, search and exports strip markers. Tested with old notes and hand-written sample notes. Nothing changes in the UI yet.
+0. ✅ **Mockup** (done 30 Nov 2026): toolbar, colours, highlight, floating highlight button, colour menu and link field approved; open questions answered (see §6). Also decided: whiter page and Patrick Hand font (see "App-wide style changes").
+1. **Style + format + rendering:** first the app-wide style changes (page colour, Patrick Hand), checked on every section with screenshots. Then: markers ↔ HTML parser, cards/preview/History show formatting, search and exports strip markers. Tested with old notes and hand-written sample notes. No new editing features yet (no toolbar).
 2. **Toolbar in note/question editors** (new + edit): B/I/U, lists, `* ` and `1. ` shortcuts, link (button + paste on selection), colours, keyboard shortcuts, new Enter/save/Esc behaviour, updated hints.
 3. **Highlight:** toolbar button + floating button on saved cards + "Remove highlight".
 4. **Answers:** question answers and exercise answers (Code off) move from `<textarea>` to the same editor; Code toggle rules.
@@ -95,8 +117,8 @@ One chat per phase (phases 0 and 1 can share one). Before publishing any phase: 
 - Double-click word selection vs. edit mode on saved cards: the floating highlight button reacts only to drag-selection.
 - Selections crossing images or links when highlighting/colouring: only the text parts get the format.
 
-**Open questions (answer in phase 0)**
-1. Does highlighting a saved card count as an edit (shows "edited")? Proposal: no.
-2. Turning "</> Code" on for an answer that has formatting: drop the formatting (with a confirm)? Proposal: yes.
-3. Move the image button into the toolbar? Proposal: yes, at the end.
-4. Exact hex values for the 5 colours and the highlight (in the mockup).
+**Open questions — answered in phase 0 (30 Nov 2026)**
+1. Highlighting a saved card does **not** count as an edit (no "edited" label).
+2. Turning "</> Code" on for an answer that has formatting **drops the formatting**, after the "Sure? Click again" confirm.
+3. The 🖼 image button **moves into the toolbar**, at the end.
+4. Hex values: see the palette table in §2.

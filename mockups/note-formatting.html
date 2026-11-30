@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup — Note formatting (Phase 0)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ---- copied from the app's style.css (same variables and components) ---- */
+:root{
+  --paper:#fefdfa; --paper-2:#f6f1e6; --dot:#ddd4c2; --ink:#3e3550; --brown:#6d5a96; --brown-2:#8a77b0; --brown-soft:rgba(109,90,150,.12); --field:#d8cfe6; --field-focus:#b3a5cf; --violet-dark:#54447d; --muted:#8a7f74; --faint:#b9ae9f; --line:#e7dfcf;
+  --red:#c0392b; --blue:#3a6ea5;
+  --tab-plan:#7e93b4; --tab-today:#c88a7e; --tab-notes:#e2c47c; --tab-history:#a3b18a;
+  --hand:"Patrick Hand","Bradley Hand",cursive;
+  --sans:"Nunito","Avenir Next",system-ui,-apple-system,sans-serif;
+
+  /* ---- NEW: proposed formatting palette ---- */
+  --fc-red:#c94448; --fc-ochre:#987804; --fc-green:#507e41; --fc-blue:#4275af; --fc-purple:#9559b8;
+  --hl:#f8eba0;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink);
+  background:linear-gradient(160deg,#6b4a33,#4e3424 55%,#3d2819) fixed;padding:28px 0 60px}
+button{font:inherit;color:inherit;cursor:pointer}
+.sheet{width:min(1040px,calc(100vw - 32px));margin:0 auto 22px;background:var(--paper);border-radius:12px;padding:28px 36px 30px;
+  background-image:radial-gradient(var(--dot) 1.1px, transparent 1.2px);background-size:20px 20px;background-position:10px 12px;
+  box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.h-title{font-family:var(--hand);font-size:32px;line-height:1.05;margin:0 0 6px;font-weight:400}
+h2{font-family:var(--hand);font-size:25px;margin:0 0 4px;font-weight:400;color:var(--violet-dark)}
+.lead{font-size:14px;color:var(--muted);margin:0 0 18px;max-width:760px;line-height:1.5}
+.lead b{color:var(--ink)}
+.cap{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:0 0 8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:34px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+.row{display:flex;align-items:center;gap:8px}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700}
+.btn:hover{border-color:var(--brown)}
+.btn.primary{background:var(--brown);color:#fff;border-color:var(--brown)}
+.btn.primary:hover{background:var(--ink);border-color:var(--ink)}
+.btn.sec{background:var(--brown-soft);border-color:transparent;color:var(--brown)}
+.btn.sec:hover{background:var(--brown);color:#fff}
+.btn.ter{border:0;background:transparent;padding:4px 6px;color:var(--muted);font-weight:700}
+.btn.ter:hover{color:var(--ink);text-decoration:underline}
+.composer{display:flex;flex-direction:column}
+.composer .row{margin-bottom:8px}
+.composer .lab{font-weight:800;font-size:13px}
+.composer .hint,.hint{font-size:11px;color:var(--faint);margin-top:6px;line-height:1.5}
+.editor{min-height:120px;width:100%;border:1.5px solid var(--field);border-radius:10px;padding:12px 14px;background:#fffef9;font-size:15px;line-height:1.55;
+  outline:none;overflow:auto;word-wrap:break-word;cursor:text}
+.editor:focus{border-color:var(--field-focus)}
+.editor:empty::before{content:attr(data-ph);color:var(--faint);pointer-events:none}
+.cards{display:flex;flex-direction:column;gap:8px}
+.card{display:grid;grid-template-columns:30px 1fr;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;position:relative}
+.card .ic{font-size:18px;line-height:1.3}
+.card .body{font-size:14px;line-height:1.5;word-wrap:break-word;min-width:0}
+.card.q .body .qtext{font-weight:600;color:var(--violet-dark)}
+.card .ans{margin-top:8px}
+.card .ans::before{content:"";display:block;width:56px;border-top:1.5px solid var(--line);margin-bottom:8px}
+.card .when{font-size:11px;color:var(--faint);margin-top:4px}
+.card .editor{min-height:90px;font-size:14px;padding:8px}
+.card .edit-act{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:6px}
+.card a,.editor a{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+.card ul,.card ol,.editor ul,.editor ol{margin:4px 0;padding-left:22px}
+.card li,.editor li{margin:1px 0}
+
+/* =================== NEW: formatting toolbar =================== */
+.fmt-wrap{position:relative}
+.fmt-bar{display:inline-flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px;
+  box-shadow:0 3px 10px rgba(84,68,125,.10);margin-bottom:6px;position:relative;z-index:3}
+.fmt-bar .sep{width:1px;height:18px;background:var(--line);margin:0 4px}
+.fb{border:0;background:transparent;border-radius:7px;min-width:28px;height:28px;padding:0 6px;display:inline-grid;place-items:center;
+  font-size:14px;font-weight:800;color:var(--ink);position:relative}
+.fb:hover{background:#f3ede1}
+.fb.on{background:var(--brown-soft);color:var(--brown)}
+.fb.i{font-style:italic;font-family:Georgia,serif;font-weight:700}
+.fb.u{text-decoration:underline;text-underline-offset:2px}
+.fb .lst{font-size:12px;font-weight:800;letter-spacing:-.02em}
+.fb.color{gap:0;padding:0 5px 0 7px;display:inline-flex;align-items:center}
+.fb.color .a{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-size:14px}
+.fb.color .a i{display:block;width:13px;height:3px;border-radius:2px;margin-top:2px;background:var(--ink)}
+.fb.color .car{font-size:9px;color:var(--muted);margin-left:3px}
+.fb.hl-btn{font-size:15px}
+.fb.hl-btn::after{content:"";position:absolute;left:7px;right:7px;bottom:4px;height:3px;border-radius:2px;background:var(--hl)}
+/* tooltip, same look as .btn.add tooltips */
+@media (hover:hover){
+  .fb[data-tip]:hover::before{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);
+    background:var(--violet-dark);color:#fff;font:700 11px/1 system-ui,sans-serif;padding:5px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;z-index:50;box-shadow:0 3px 10px rgba(0,0,0,.18);font-style:normal;text-decoration:none}
+}
+.fb.on[data-pop]:hover::before{display:none} /* no tooltip over an open menu */
+/* popovers under the toolbar (colour menu, link field) */
+.pop{position:absolute;top:40px;z-index:20;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,.18);padding:8px 10px;
+  animation:pop .16s ease}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.pop[hidden]{display:none}
+.cmenu{display:flex;align-items:center;gap:6px}
+.sw{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0;position:relative}
+.sw:hover{box-shadow:0 0 0 2px var(--brown-2)}
+.sw.on{box-shadow:0 0 0 2px var(--brown)}
+.cmenu .def{border:0;background:transparent;font-size:12px;font-weight:800;color:var(--muted);padding:3px 6px;border-left:1px solid var(--line);margin-left:2px;border-radius:0}
+.cmenu .def:hover{color:var(--ink);text-decoration:underline}
+.lfield{display:flex;align-items:center;gap:6px;width:min(330px,70vw)}
+.lfield input{flex:1;border:1.5px solid var(--field);border-radius:8px;padding:5px 8px;font-size:13px;outline:none;background:#fffef9}
+.lfield input:focus{border-color:var(--field-focus)}
+.lfield .btn{padding:4px 10px;font-size:12px}
+
+/* formatting as rendered on cards / in the editor */
+.c-red{color:var(--fc-red)} .c-ochre{color:var(--fc-ochre)} .c-green{color:var(--fc-green)} .c-blue{color:var(--fc-blue)} .c-purple{color:var(--fc-purple)}
+mark,.hl{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+
+/* floating highlight button on saved cards */
+.float-hl{position:absolute;z-index:30;transform:translate(-50%,-100%);margin-top:-8px;background:var(--violet-dark);color:#fff;border:0;border-radius:8px;
+  font:800 12px/1 var(--sans);padding:7px 10px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.25);animation:flpop .14s ease}
+@keyframes flpop{from{opacity:0;transform:translate(-50%,-85%)}to{opacity:1;transform:translate(-50%,-100%)}}
+.float-hl::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--violet-dark)}
+.float-hl:hover{background:var(--ink)}
+.float-hl::after:hover{border-top-color:var(--ink)}
+.float-hl[hidden]{display:none}
+.float-hl.static{position:absolute}
+.fake-sel{background:#b8d3f5;border-radius:2px}
+
+/* annotations */
+.note{font-family:var(--hand);font-size:16px;color:var(--brown-2);line-height:1.1}
+.note.arrow::before{content:"↖ "}
+.badge-q{display:inline-block;font:800 10px/1 var(--sans);background:var(--tab-notes);color:#5b4511;border-radius:99px;padding:3px 6px;vertical-align:2px;margin-left:4px}
+.dash{outline:1.5px dashed var(--tab-notes);outline-offset:2px;border-radius:7px}
+.left-page{max-width:460px}
+.nq-title{margin:0 0 10px}
+
+/* palette section */
+.pal{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.pal-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.pal-item .chips{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+.pal-item .tabchip{width:22px;height:22px;border-radius:6px}
+.pal-item .chip{width:30px;height:30px;border-radius:50%}
+.pal-item .name{font-weight:800;font-size:13px}
+.pal-item .hex{font:700 12px ui-monospace,Menlo,monospace;color:var(--muted)}
+.pal-item .sample{font-size:14px;line-height:1.45;margin:8px 0 6px}
+.pal-item .cr{font-size:11px;color:var(--faint)}
+.pal-item .was{font-size:11px;color:var(--faint);margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)} .pal-item .was code{font:700 10.5px ui-monospace,Menlo,monospace}
+.pal-item .cr b{color:var(--green,#4a8b5c);color:#4a8b5c}
+.hl-pick{display:flex;gap:12px;flex-wrap:wrap}
+.oc-opt,.oc-opt.on{background:transparent} /* on the beige paper, not on white */
+.oc-opt.on{background:rgba(109,90,150,.06)}
+.hl-opt{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;text-align:left;width:250px}
+.hl-opt:hover{border-color:var(--brown-2)}
+.hl-opt.on{border:2px solid var(--brown);padding:9.5px 11.5px;background:#faf8fe}
+.hl-opt .t{font-size:14px;line-height:1.5}
+.hl-opt .meta{font-size:11px;color:var(--muted);margin-top:6px}
+.hl-opt .meta code{font:700 11.5px ui-monospace,Menlo,monospace}
+
+/* questions */
+.qs{display:flex;flex-direction:column;gap:10px}
+.qitem{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5}
+.qitem .qn{font-family:var(--hand);font-size:18px;color:var(--brown);margin-right:6px}
+.qitem .prop{color:var(--muted);font-size:13px;margin-top:4px}
+.qitem .choice{display:flex;gap:6px;margin-top:8px}
+.qitem .choice .btn{font-size:12px;padding:4px 10px}
+.qitem .choice .btn.picked{background:var(--brown);color:#fff;border-color:var(--brown)}
+
+.paper-row{font-size:12px}
+.ftags-lab{color:var(--faint);font-weight:600;margin-right:2px}
+.ftag{border:0;background:transparent;padding:2px 4px 3px;font-size:12px;font-weight:800;color:#b39c83;border-bottom:2px solid transparent}
+.ftag:hover{color:#8b6a4c}
+.ftag.on{color:var(--brown);border-bottom-color:var(--brown)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(90px);background:var(--brown);color:#fff;padding:9px 16px;border-radius:99px;font-size:13.5px;transition:transform .3s;z-index:100}
+.toast.show{transform:translateX(-50%) translateY(0)}
+kbd{font:700 11px ui-monospace,Menlo,monospace;background:#f3ede1;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 4px}
+</style>
+</head>
+<body>
+
+<!-- ============ 0. Intro ============ -->
+<div class="sheet">
+  <h1 class="h-title">Note formatting · mockup</h1>
+  <p class="lead">Phase 0 of <b>PLAN.md</b> — <b>approved 30 Nov 2026</b>. Static mockup with real app styles (fonts, colours, cards, buttons). Sections ① and ④ are <b>live</b>: you can type, use the toolbar and highlight text. Nothing here touches the real app or your data. Please approve the look, pick the final colours (③) and answer the 4 open questions (⑤).</p>
+  <div class="row paper-row"><span class="ftags-lab">Page colour:</span>
+    <button class="ftag" data-paper="#fbf8f1">Before · #fbf8f1</button>
+    <button class="ftag" data-paper="#fdfbf7">Whiter · #fdfbf7</button>
+    <button class="ftag on" data-paper="#fefdfa">Whitest · #fefdfa</button>
+    <span class="hint" style="margin:0 0 0 6px">switch to compare; contrast numbers update</span></div>
+</div>
+
+<!-- ============ 1. Try it ============ -->
+<div class="sheet">
+  <h2>① New note · try it</h2>
+  <p class="lead">Left page of <b>Daily tasks</b> after clicking “+ 📝”. The toolbar sits <b>above the field, outside it</b>, and is only there while writing. Try <kbd>⌘B</kbd> <kbd>⌘I</kbd> <kbd>⌘U</kbd> <kbd>⌘⇧H</kbd>, type <kbd>*</kbd>+Space or <kbd>1.</kbd>+Space at the start of a line, <kbd>Enter</kbd> for a new line, <kbd>⌘Enter</kbd> to save.</p>
+  <div class="grid2">
+    <div class="left-page">
+      <h2 class="h-title nq-title" style="font-size:29px;color:var(--ink)">Notes and questions</h2>
+      <div class="composer">
+        <div class="row"><span class="lab">📝 New note</span><span class="spacer"></span><button class="btn ter" data-toast="Cancel (asks “Sure? Click again” if there is text)">Cancel</button><button class="btn primary" data-toast="Saved (mockup)">✓ Done</button></div>
+        <div class="fmt-wrap" data-toolbar="live"></div>
+        <div class="editor" contenteditable="true" id="liveEd" data-ph="Write your note…"><b>Flexbox</b> in 3 lines:<ul><li><i>justify-content</i> = main axis</li><li><i>align-items</i> = cross axis</li><li><span class="c-red">careful:</span> <mark>direction changes which is which</mark></li></ul>More on <a href="https://developer.mozilla.org">MDN</a></div>
+        <div class="hint">Enter for a new line · ⌘ Enter or ✓ Done to save · Esc to cancel · * or 1. + Space for lists · paste or 🖼 to add images</div>
+      </div>
+    </div>
+    <div>
+      <p class="cap">Toolbar, close-up</p>
+      <div class="fmt-wrap" data-toolbar="static"></div>
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;margin-top:8px;line-height:1.45">
+        <b>B · I · U</b><span>bold, italic, underline</span>
+        <b>• · 1.</b><span>bullet list, numbered list</span>
+        <b>🔗</b><span>link: opens a small field under the toolbar (no browser pop-up)</span>
+        <b>A ▾</b><span>text colour: 5 colours + Default. The line under the “A” shows the colour where the cursor is</span>
+        <b>🖍</b><span>highlight (<kbd>⌘⇧H</kbd>). Yellow line = the highlight colour</span>
+        <b>🖼</b><span>image <span class="badge-q">Q3</span> — moved here from the row above (proposal)</span>
+      </div>
+      <p class="note" style="margin-top:18px">Active formats light up in violet, like the selected filter.</p>
+      <div style="margin-top:4px"><div class="fmt-bar" aria-hidden="true">
+        <span class="fb on">B</span><span class="fb i">I</span><span class="fb u">U</span><span class="sep"></span><span class="fb on"><span class="lst">•≡</span></span><span class="fb"><span class="lst">1≡</span></span>
+      </div></div>
+      <p class="hint" style="margin-top:0">cursor inside bold text, inside a bullet list</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 2. States ============ -->
+<div class="sheet">
+  <h2>② Menus and edit mode</h2>
+  <p class="lead">The two small menus that open from the toolbar, and a saved card in edit mode (double-click or ✍🏻): the toolbar sits above the card.</p>
+  <div class="grid3">
+    <div>
+      <p class="cap">Colour menu (A ▾)</p>
+      <div class="fmt-wrap" data-toolbar="static" data-open="color" style="min-height:96px"></div>
+      <p class="hint">Hover a colour = its name. “Default” removes the colour. Selected = violet ring.</p>
+    </div>
+    <div>
+      <p class="cap">Link field (🔗)</p>
+      <div class="fmt-wrap" data-toolbar="static" data-open="link" style="min-height:96px"></div>
+      <p class="hint">Enter = add, Esc = close. With text selected, pasting a URL makes that text a link (no field needed).</p>
+    </div>
+    <div>
+      <p class="cap">Editing a saved card</p>
+      <div class="fmt-wrap" data-toolbar="static"></div>
+      <div class="card q">
+        <div class="ic">❓</div>
+        <div class="body">
+          <div class="editor" contenteditable="true">Why does <b>margin: auto</b> center a block but <span class="c-purple">not vertically</span>?</div>
+          <div class="edit-act"><span class="spacer"></span><button class="btn ter">Cancel</button><button class="btn primary">✓ Save</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 3. Palette ============ -->
+<div class="sheet">
+  <h2>③ Colours</h2>
+  <p class="lead">Each text colour comes from a tab colour (small square), made darker so it reads well. <b>Round 2:</b> as light as possible while still passing <b>4.5 : 1</b> contrast on the paper (the readability minimum), and with hues spread further apart. “Before” = round 1.</p>
+  <div class="pal" id="pal"></div>
+
+  <h2 style="margin-top:26px">Ochre · lighter?</h2>
+  <p class="lead">Round 2: lighter and towards yellow. Yellow is a very bright hue, so a readable yellow is always a golden/mustard tone; anything lighter would fade into the page. Samples sit straight on the page, the hardest case; notes are on white cards, which add a little contrast. Click one: the whole page updates.</p>
+  <div class="hl-pick" id="ochrePick"></div>
+
+  <h2 style="margin-top:26px">Highlight</h2>
+  <p class="lead">Pastel yellow, milky, not neon (Stabilo Boss <i>Pastel</i>). Click one to choose; the whole page updates. Ochre text is in the samples to check that the two don’t look alike.</p>
+  <div class="hl-pick" id="hlPick"></div>
+</div>
+
+<!-- ============ 4. Saved cards + floating highlight ============ -->
+<div class="sheet">
+  <h2>④ Saved cards · highlight by selecting</h2>
+  <p class="lead">On saved cards (Daily tasks and Notes), <b>drag to select</b> text → a small “🖍 Highlight” button appears above it. Selecting already-highlighted text shows “Remove highlight”. Double-click still opens edit mode. <b>Try it on the cards on the right.</b></p>
+  <div class="grid2">
+    <div>
+      <p class="cap">What it looks like (static)</p>
+      <div class="cards">
+        <div class="card" style="margin-top:38px">
+          <div class="ic">📝</div>
+          <div class="body">
+            <div class="txt" style="position:relative">The box model: <span class="fake-sel">content, padding, border, margin</span>. Margin is outside the border.
+              <button class="float-hl static" style="left:44%;top:0" tabindex="-1">🖍 Highlight</button></div>
+            <div class="when">10:42</div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:40px">
+          <div class="ic">📝</div>
+          <div class="body">
+            <div class="txt" style="position:relative">Use <mark><span class="fake-sel" style="background:#c7d6ae">box-sizing: border-box</span></mark> everywhere.
+              <button class="float-hl static" style="left:42%;top:0" tabindex="-1">Remove highlight</button></div>
+            <div class="when">10:58</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="cap">Live — select some text</p>
+      <div class="cards" id="liveCards">
+        <div class="card">
+          <div class="ic">📝</div>
+          <div class="body"><div class="txt sel-zone"><b>Git basics</b> for today:
+            <ol><li><code>git add</code> puts changes in the <i>staging area</i></li><li><code>git commit</code> saves a snapshot</li><li><span class="c-blue">push</span> sends it to GitHub</li></ol>
+            Odin says: commit <mark>small and often</mark>.</div>
+            <div class="when">09:15 · edited</div></div>
+        </div>
+        <div class="card q">
+          <div class="ic">❓</div>
+          <div class="body"><div class="qtext sel-zone">What is the difference between <u>git fetch</u> and <u>git pull</u>?</div>
+            <div class="ans"><div class="atext sel-zone"><b>fetch</b> only downloads; <b>pull</b> = fetch + <span class="c-green">merge</span>. See <a href="#">the Git book</a>.</div></div>
+            <div class="when">09:40</div></div>
+        </div>
+      </div>
+      <button class="float-hl" id="floatHl" hidden>🖍 Highlight</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 5. Questions ============ -->
+<div class="sheet">
+  <h2>⑤ Open questions</h2>
+  <p class="lead">From PLAN.md §6. Each has a proposal; click to mark your choice (just for you to see — answer in the chat).</p>
+  <div class="qs">
+    <div class="qitem"><span class="qn">1</span><b>Does highlighting a saved card count as an edit</b> (shows “· edited”)?
+      <div class="prop">Proposal: <b>no</b> — highlighting is like using a pen on paper, the text doesn't change.</div>
+      <div class="choice"><button class="btn">No (proposal)</button><button class="btn">Yes</button></div></div>
+    <div class="qitem"><span class="qn">2</span><b>Turning “&lt;/&gt; Code” on for an answer that has formatting:</b> drop the formatting, after a confirm?
+      <div class="prop">Proposal: <b>yes</b> — Code mode is plain monospace text. Confirm uses “Sure? Click again”.</div>
+      <div class="choice"><button class="btn">Yes (proposal)</button><button class="btn">No</button></div></div>
+    <div class="qitem"><span class="qn">3</span><b>Move the 🖼 image button into the toolbar?</b>
+      <div class="prop">Proposal: <b>yes, at the end</b> (as in ① and ②). Header row keeps only Cancel / ✓ Done.</div>
+      <div class="choice"><button class="btn">Yes (proposal)</button><button class="btn">No, keep it where it is</button></div></div>
+    <div class="qitem"><span class="qn">4</span><b>Final hex values</b> for the 5 colours and the highlight.
+      <div class="prop">Proposal: the values in ③ — <code id="q4vals"></code>.</div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+const COLORS = [
+  { k: "red",    name: "Brick red",   hex: "#c94448", old: "#a8473a", tab: "#c88a7e", tabName: "Daily tasks" },
+  { k: "ochre",  name: "Ochre",       hex: "#987804", old: "#8a6514", tab: "#e2c47c", tabName: "Notes" },
+  { k: "green",  name: "Sage green",  hex: "#507e41", old: "#52704a", tab: "#a3b18a", tabName: "History" },
+  { k: "blue",   name: "Dusty blue",  hex: "#4275af", old: "#3f5f8f", tab: "#7e93b4", tabName: "Full plan" },
+  { k: "purple", name: "Wisteria",    hex: "#9559b8", old: "#a94f1c", tab: "#c9a7dd", tabName: "wisteria flower (new)" },
+];
+const HLS = [
+  { hex: "#f8eba0", name: "Pastel yellow", note: "starting point from the plan" },
+  { hex: "#f9efb4", name: "Paler",         note: "softer, more “milky”" },
+  { hex: "#f6e58f", name: "Stronger",      note: "easier to spot when scrolling" },
+];
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+// contrast
+const lum = h => { const c = [1,3,5].map(i => parseInt(h.substr(i,2),16)/255).map(x => x <= .03928 ? x/12.92 : ((x+.055)/1.055)**2.4); return .2126*c[0]+.7152*c[1]+.0722*c[2]; };
+const cr = (a,b) => { const [x,y] = [lum(a),lum(b)].sort((p,q)=>q-p); return ((x+.05)/(y+.05)).toFixed(1); };
+
+// ---------- toolbar markup ----------
+function toolbar(open) {
+  const sw = COLORS.map(c => `<button class="sw${open === "color" && c.k === "blue" ? " on" : ""}" style="background:${c.hex}" data-color="${c.k}" title="${c.name}" aria-label="${c.name}"></button>`).join("");
+  return `<div class="fmt-bar" role="toolbar" aria-label="Formatting">
+    <button class="fb" data-cmd="bold" data-tip="Bold ⌘B">B</button>
+    <button class="fb i" data-cmd="italic" data-tip="Italic ⌘I">I</button>
+    <button class="fb u" data-cmd="underline" data-tip="Underline ⌘U">U</button>
+    <span class="sep"></span>
+    <button class="fb" data-cmd="insertUnorderedList" data-tip="Bullet list  * + Space"><span class="lst">•≡</span></button>
+    <button class="fb" data-cmd="insertOrderedList" data-tip="Numbered list  1. + Space"><span class="lst">1≡</span></button>
+    <span class="sep"></span>
+    <button class="fb${open === "link" ? " on" : ""}" data-pop="link" data-tip="Link">🔗</button>
+    <button class="fb color${open === "color" ? " on" : ""}" data-pop="color" data-tip="Text colour"><span class="a">A<i></i></span><span class="car">▾</span></button>
+    <button class="fb hl-btn" data-cmd="hl" data-tip="Highlight ⌘⇧H">🖍</button>
+    <span class="sep"></span>
+    <button class="fb" data-cmd="img" data-tip="Image (or paste one)">🖼</button>
+  </div>
+  <div class="pop" data-p="color" ${open === "color" ? "" : "hidden"}><div class="cmenu">${sw}<button class="def" data-color="">Default</button></div></div>
+  <div class="pop" data-p="link" ${open === "link" ? "" : "hidden"}><div class="lfield"><input placeholder="Paste or type a link…" value="${open === "link" ? "https://www.theodinproject.com" : ""}"><button class="btn primary">Add</button></div></div>`;
+}
+$$("[data-toolbar]").forEach(w => { w.innerHTML = toolbar(w.dataset.open); });
+// each popover opens under its own button
+const placePops = () => $$("[data-toolbar]").forEach(w => ["color","link"].forEach(k => { const b = $(`[data-pop="${k}"]`, w), p = $(`.pop[data-p="${k}"]`, w); p.style.left = Math.max(0, Math.min(b.offsetLeft - 10, w.clientWidth - p.offsetWidth)) + "px"; }));
+placePops(); addEventListener("resize", placePops);
+// color bar under "A" on the static colour-menu example
+const openA = $('[data-open="color"] .fb.color .a i'); if (openA) openA.style.background = "var(--fc-blue)";
+
+// ---------- live editor ----------
+const ed = $("#liveEd"), live = $('[data-toolbar="live"]');
+document.execCommand("styleWithCSS", false, false);
+let saved = null;
+const keep = () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) saved = s.getRangeAt(0).cloneRange(); };
+const restore = () => { ed.focus(); if (saved) { const s = getSelection(); s.removeAllRanges(); s.addRange(saved); } };
+document.addEventListener("selectionchange", () => { keep(); refresh(); });
+live.addEventListener("mousedown", e => { if (!e.target.closest("input")) e.preventDefault(); }); // keep focus in the editor
+
+function wrapSel(cls, tag = "span") {
+  restore();
+  const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return;
+  const r = s.getRangeAt(0), el = document.createElement(tag);
+  if (cls) el.className = cls;
+  el.appendChild(r.extractContents());
+  // remove nested same-kind wrappers
+  $$(tag === "mark" ? "mark" : "[class^=c-]", el).forEach(n => n.replaceWith(...n.childNodes));
+  r.insertNode(el); s.removeAllRanges(); const nr = document.createRange(); nr.selectNodeContents(el); s.addRange(nr);
+}
+function unwrapAncestor(sel) {
+  const s = getSelection(); if (!s.rangeCount) return false;
+  const n = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement);
+  const m = n && n.closest(sel); if (m && ed.contains(m)) { m.replaceWith(...m.childNodes); return true; } return false;
+}
+function closePops() { $$(".pop", live).forEach(p => p.hidden = true); $$("[data-pop]", live).forEach(b => b.classList.remove("on")); }
+live.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.cmd) {
+    const c = b.dataset.cmd; closePops();
+    if (c === "hl") { restore(); if (!unwrapAncestor("mark")) wrapSel("", "mark"); }
+    else if (c === "img") toast("Opens the image picker (as today)");
+    else { restore(); document.execCommand(c); }
+    refresh(); return;
+  }
+  if (b.dataset.pop) {
+    const p = $(`.pop[data-p="${b.dataset.pop}"]`, live), was = !p.hidden; closePops();
+    if (!was) { p.hidden = false; placePops(); b.classList.add("on"); if (b.dataset.pop === "link") setTimeout(() => $("input", p).focus(), 0); }
+    return;
+  }
+  if ("color" in b.dataset) {
+    restore(); unwrapAncestor("[class^=c-]");
+    if (b.dataset.color) wrapSel("c-" + b.dataset.color);
+    closePops(); refresh(); return;
+  }
+  if (b.closest('.pop[data-p="link"]')) addLink();
+});
+function addLink() {
+  const inp = $('.pop[data-p="link"] input', live), url = inp.value.trim(); if (!/^(https?:|mailto:)/.test(url)) { inp.style.borderColor = "#c0392b"; return; }
+  inp.style.borderColor = ""; restore();
+  const s = getSelection();
+  if (s.isCollapsed) document.execCommand("insertHTML", false, `<a href="${url}">${url}</a>`); else document.execCommand("createLink", false, url);
+  inp.value = ""; closePops();
+}
+$('.pop[data-p="link"] input', live).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addLink(); } if (e.key === "Escape") { closePops(); restore(); } });
+
+function refresh() {
+  const s = getSelection(); if (!s.rangeCount || !ed.contains(s.anchorNode)) return;
+  ["bold","italic","underline","insertUnorderedList","insertOrderedList"].forEach(c => { const b = $(`[data-cmd="${c}"]`, live); b && b.classList.toggle("on", document.queryCommandState(c)); });
+  const n = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement;
+  $('[data-cmd="hl"]', live).classList.toggle("on", !!n.closest("mark"));
+  const c = n.closest("[class^=c-]"), k = c ? c.className.replace("c-", "") : "";
+  $(".fb.color .a i", live).style.background = k ? `var(--fc-${k})` : "var(--ink)";
+  $$(".sw", live).forEach(x => x.classList.toggle("on", x.dataset.color === k));
+}
+ed.addEventListener("keydown", e => {
+  const m = e.metaKey || e.ctrlKey;
+  if (m && e.key === "Enter") { e.preventDefault(); toast("Saved (mockup)"); return; }
+  if (m && e.shiftKey && e.key.toLowerCase() === "h") { e.preventDefault(); $('[data-cmd="hl"]', live).click(); return; }
+  if (e.key === "Escape") { toast("Esc = cancel (asks first if there is text)"); return; }
+  // "* " / "- " / "1. " + Space (or Tab) at the start of a line → list
+  if ((e.key === " " || e.key === "Tab") && !m) {
+    const s = getSelection(); if (!s.isCollapsed) return;
+    const node = s.anchorNode; if (node.nodeType !== 3) return;
+    const before = node.textContent.slice(0, s.anchorOffset);
+    const block = node.parentElement.closest("div,li,#liveEd");
+    const atStart = (() => { const r = document.createRange(); r.selectNodeContents(block); r.setEnd(node, s.anchorOffset); return r.toString(); })();
+    const t = atStart.replace(/^.*\n/s, "");
+    const kind = /^[*-]$/.test(t) ? "insertUnorderedList" : (/^1\.$/.test(t) ? "insertOrderedList" : null);
+    if (kind && !node.parentElement.closest("li")) {
+      e.preventDefault();
+      for (let i = 0; i < t.length; i++) document.execCommand("delete");
+      document.execCommand(kind); refresh();
+    }
+  }
+});
+ed.addEventListener("paste", e => {
+  const txt = (e.clipboardData || window.clipboardData).getData("text/plain"); e.preventDefault();
+  const s = getSelection();
+  if (!s.isCollapsed && /^https?:\/\/\S+$/.test(txt.trim())) document.execCommand("createLink", false, txt.trim());
+  else document.execCommand("insertText", false, txt);
+});
+document.addEventListener("mousedown", e => { if (!e.target.closest('[data-toolbar="live"]')) closePops(); });
+
+// ---------- palette ----------
+const PAPER = () => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim();
+$$("[data-paper]").forEach(b => b.addEventListener("click", () => {
+  document.documentElement.style.setProperty("--paper", b.dataset.paper);
+  $$("[data-paper]").forEach(x => x.classList.toggle("on", x === b));
+  drawPal(); drawOchre();
+}));
+const OCHRES = [
+  { hex: "#936c08", name: "A · round 2", note: "at the 4.5 minimum" },
+  { hex: "#987804", name: "B · golden ✓ chosen", note: "lighter, towards yellow; a bit under the minimum" },
+  { hex: "#9a7c04", name: "C · more golden", note: "lighter and yellower; under the minimum" },
+  { hex: "#9b8204", name: "D · mustard", note: "yellowest that still reads; starts to look olive" },
+];
+function drawOchre() {
+  const cur = COLORS[1].hex;
+  $("#ochrePick").innerHTML = OCHRES.map(o => `<button class="hl-opt oc-opt${o.hex === cur ? " on" : ""}" data-oc="${o.hex}">
+    <div class="t" style="color:${o.hex}">Flexbox lays items out in <b>one direction</b>; Grid works in <b>two</b>, rows and columns.</div>
+    <div class="meta"><b>${o.name}</b> · <code>${o.hex}</code> · page ${cr(o.hex,PAPER())} · white card ${cr(o.hex,"#ffffff")}<br>${o.note}</div></button>`).join("");
+}
+$("#ochrePick").addEventListener("click", e => {
+  const b = e.target.closest("[data-oc]"); if (!b) return;
+  COLORS[1].hex = b.dataset.oc; document.documentElement.style.setProperty("--fc-ochre", b.dataset.oc);
+  $$(".sw[data-color=ochre]").forEach(s => s.style.background = b.dataset.oc);
+  drawPal(); drawOchre(); drawHl();
+});
+function drawPal() {
+$("#pal").innerHTML = COLORS.map(c => `<div class="pal-item">
+  <div class="chips"><span class="tabchip" style="background:${c.tab}" title="${c.tabName} tab"></span><span style="color:var(--faint)">→</span><span class="chip" style="background:${c.hex}"></span></div>
+  <div class="name">${c.name}</div><div class="hex">${c.hex}</div>
+  <div class="sample" style="color:${c.hex}">Grid areas are <b>named regions</b>.</div>
+  <div class="sample"><mark style="color:${c.hex}">on highlight</mark></div>
+  <div class="cr">paper <b>${cr(c.hex,PAPER())}</b> · white <b>${cr(c.hex,"#ffffff")}</b></div>
+  <div class="was">before: <span style="color:${c.old}">Grid areas</span> <code>${c.old}</code></div></div>`).join("");
+}
+drawPal(); drawOchre();
+function drawHl() {
+  const cur = getComputedStyle(document.documentElement).getPropertyValue("--hl").trim();
+  $("#hlPick").innerHTML = HLS.map(h => `<button class="hl-opt${h.hex === cur ? " on" : ""}" data-hl="${h.hex}">
+    <div class="t">A key idea <mark style="background:${h.hex}">worth remembering</mark> and <span class="c-ochre">ochre text</span> nearby; <mark style="background:${h.hex}" class="c-ochre">ochre on it</mark>.</div>
+    <div class="meta"><b>${h.name}</b> · <code>${h.hex}</code> · ${h.note}</div></button>`).join("");
+  $("#q4vals").textContent = COLORS.map(c => c.k + " " + c.hex).join(", ") + ", highlight " + cur;
+}
+$("#hlPick").addEventListener("click", e => { const b = e.target.closest("[data-hl]"); if (!b) return; document.documentElement.style.setProperty("--hl", b.dataset.hl); drawHl(); });
+drawHl();
+
+// ---------- floating highlight on saved cards ----------
+const fl = $("#floatHl"), host = $("#liveCards").parentElement;
+host.style.position = "relative";
+let flRange = null;
+document.addEventListener("mouseup", e => {
+  if (e.target === fl) return;
+  setTimeout(() => {
+    const s = getSelection();
+    if (!s.rangeCount || s.isCollapsed) { fl.hidden = true; return; }
+    const r = s.getRangeAt(0), z = r.commonAncestorContainer;
+    const zone = (z.nodeType === 1 ? z : z.parentElement).closest(".sel-zone");
+    if (!zone || !$("#liveCards").contains(zone)) { fl.hidden = true; return; }
+    flRange = r.cloneRange();
+    const inMark = (z.nodeType === 1 ? z : z.parentElement).closest("mark");
+    fl.textContent = inMark ? "Remove highlight" : "🖍 Highlight";
+    const rb = r.getBoundingClientRect(), hb = host.getBoundingClientRect();
+    fl.style.left = (rb.left + rb.width / 2 - hb.left) + "px"; fl.style.top = (rb.top - hb.top) + "px";
+    fl.hidden = false;
+  }, 0);
+});
+fl.addEventListener("mousedown", e => e.preventDefault());
+fl.addEventListener("click", () => {
+  if (!flRange) return;
+  const z = flRange.commonAncestorContainer, m = (z.nodeType === 1 ? z : z.parentElement).closest("mark");
+  if (m) m.replaceWith(...m.childNodes);
+  else { const mk = document.createElement("mark"); mk.appendChild(flRange.extractContents()); $$("mark", mk).forEach(n => n.replaceWith(...n.childNodes)); flRange.insertNode(mk); }
+  getSelection().removeAllRanges(); fl.hidden = true; toast("Saved — no “edited” label (Q1 proposal)");
+});
+
+// ---------- questions ----------
+$$(".qitem .choice").forEach(c => c.addEventListener("click", e => { const b = e.target.closest(".btn"); if (!b) return; $$(".btn", c).forEach(x => x.classList.remove("picked")); b.classList.add("picked"); }));
+$$("[data-toast]").forEach(b => b.addEventListener("click", () => toast(b.dataset.toast)));
+
+let tt; function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2200); }
+})();
+</script>
+</body>
+</html>
