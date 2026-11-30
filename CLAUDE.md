@@ -45,7 +45,7 @@ A digital bullet journal to follow René's vibe-coding study plan day by day (Re
 - **Add buttons:** "+ 📝" and "+ ❓" (left page of Daily tasks) are secondary light-brown buttons (`.btn.add`, background `#e8dac6`, text `#6e5139`, hover `#8b6a4c` with white text), icon only, tooltip "New note" / "New question" on hover (mouse devices only).
 - **Note filters (Daily tasks):** the filter row is always visible. With at most one type: "Filter:" + "All notes" disabled. With 2+ types: "Filter: All notes · Notes · Questions · Exercises" (only the types present that day); after adding a note it goes back to "All notes"; if the selected type disappears, back to "All notes". Filters are tertiary buttons (`.ftag`), bold text only, no background: normal = light brown `#b39c83`, selected = violet (`--brown`) + underline. The Notes section has two columns (Notes / Questions) and an "All · Notes · Exercises" filter above the Notes column (`ui.nfCol`).
 - **Task tags:** icon instead of text (📖 lesson, ✏️ exercise, 🛠️ project, 🔍 check, 📓 journal), colour by type; the name shows as a tooltip on hover or click (click outside or mouse-out closes it; the click doesn't tick the task).
-- **Style:** violet palette for text and buttons, green for progress, handwritten font (Caveat) for titles and dates, soft page animations. **Decided 30 Nov 2026, not built yet:** Patrick Hand replaces Caveat, and the paper becomes whiter (`#fefdfa` instead of `#fbf8f1`); see `PLAN.md` → "App-wide style changes".
+- **Style:** violet palette for text and buttons, green for progress, handwritten font **Patrick Hand** (weight 400) for titles and dates, paper `#fefdfa`, soft page animations. Patrick Hand replaced Caveat on 30 Nov 2026 (branch `note-formatting-phase-1`): every `--hand` size was reduced by ~15% and bold weights dropped to 400.
 
 ### Exercise answers (published 24 Nov 2026)
 
@@ -64,11 +64,11 @@ First simple version of the Notion idea "new note type Exercise" (Claude's check
 
 Working and published (21 Nov 2026), in daily use by René. Note fixes and exercise answers published on `main` on 24 Nov 2026, after René's OK on the screenshots.
 
-**In progress: note formatting.** Plan decided on 30 Nov 2026 → see `PLAN.md`. Phase 0 (mockup) done and approved on 30 Nov 2026: final colours, toolbar look, open questions answered. Nothing built in the app yet.
+**In progress: note formatting.** Plan decided on 30 Nov 2026 → see `PLAN.md`. Phase 0 (mockup) done and approved on 30 Nov 2026. **Phase 1 built on branch `note-formatting-phase-1` (30 Nov 2026), not published yet:** whiter paper, Patrick Hand, and the markers parser (cards, Notes section, Trash and preview show formatting; search ignores markers). Waiting for René's backup + OK on the screenshots before merging to `main`.
 
 ## Next step
 
-Phase 1 of `PLAN.md` (app-wide style changes, then markers ↔ HTML parser and rendering), in a new chat.
+René checks phase 1 (backup first, then try the branch), then merge to `main`. After that: phase 2 of `PLAN.md` (toolbar in the note/question editors), in a new chat.
 
 ## Notes on sources
 
@@ -92,3 +92,4 @@ Phase 1 of `PLAN.md` (app-wide style changes, then markers ↔ HTML parser and r
 - 24 Nov 2026 — Note fixes (double-click edit, add buttons, filter row) and exercise answers published.
 - 30 Nov 2026 — Note formatting planned (`PLAN.md`); this file translated to English.
 - 30 Nov 2026 — Phase 0 mockup approved (`mockups/note-formatting.html`): text colours, highlight, toolbar; also whiter paper and Patrick Hand font.
+- 30 Nov 2026 — Phase 1 built on branch `note-formatting-phase-1`: style changes + markers parser and rendering (not published yet).

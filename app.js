@@ -483,6 +483,94 @@ function notesPanel(date) {
   const list = items.filter(n => tag === "all" || n.type === tag);
   return html + `<div class="scroll" data-keep="todayCards" style="flex:1"><div class="cards">${list.map(n => cardHtml(n)).join("")}</div></div>`;
 }
+/* ---------- note formatting: text with markers <-> HTML (see PLAN.md §4) ----------
+   Notes are saved as plain text with small markers, so old notes, search and backups keep working:
+   **bold**  *italic*  ++underline++  ==highlight==  {red}colour{/}  [text](https://…)
+   lines starting with "- " / "1. " are lists, [[img:id]] is an image. A "\" before a marker
+   character means "just the character" (serialize() adds it when René types those characters).
+   One parser for every place: fmtHtml() → cards, preview, editor; plain() → search. */
+const IMG_RE = /(\[\[img:[a-z0-9]+\]\])/i, IMG_ONE = /^\[\[img:([a-z0-9]+)\]\]$/i;
+const imgIds = t => [...String(t || "").matchAll(/\[\[img:([a-z0-9]+)\]\]/gi)].map(m => m[1]);
+const tightImgs = t => String(t || "").replace(/\n+(\[\[img:[a-z0-9]+\]\])/gi, "\n$1").replace(/(\[\[img:[a-z0-9]+\]\])\n+/gi, "$1\n");
+const FCOLORS = { red: "#c94448", ochre: "#987804", green: "#507e41", blue: "#4275af", purple: "#9559b8" };
+const INLINE_RE = /\\([\\*+=\{\}\[\]\(\)\-\.#])|\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^)\s]+)\)|(\bhttps?:\/\/[^\s<>*{}]+|\bwww\.[^\s<>*{}]+)|(\*+|\+{2,}|={2,})|\{(red|ochre|green|blue|purple|\/)\}/gi;
+const FMT_TAGS = { "**": ["<b>", "</b>"], "*": ["<i>", "</i>"], "++": ["<u>", "</u>"], "==": ["<mark>", "</mark>"] };
+const urlLink = (href, inner, auto) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"${auto ? ` class="auto"` : ""}>${inner}</a>`;
+// One line of text → HTML. Markers are matched in pairs with a small stack: a marker that never
+// gets closed (or closes across another one) simply stays visible as text, so the HTML is always well nested.
+function inlineHtml(s, inLink) {
+  const re = new RegExp(INLINE_RE.source, "gi"), out = [], st = [];
+  let last = 0, m, run = 0;
+  const text = t => { if (t) out.push(esc(t)); };
+  const close = i => { const o = st[i]; out[o.idx] = o.open; out.push(o.close); st.length = i; };
+  while ((m = re.exec(s))) {
+    text(s.slice(last, m.index)); last = re.lastIndex;
+    if (m[1] !== undefined) { text(m[1]); continue; }                         // \* → *
+    if (m[2] !== undefined) { if (inLink) text(m[0]); else out.push(urlLink(m[3], inlineHtml(m[2], true))); continue; }
+    if (m[4] !== undefined) {                                                   // plain URL → clickable, as before
+      if (inLink) { text(m[4]); continue; }
+      const trail = (m[4].match(/[.,;:!?)\]=+]+$/) || [""])[0], url = m[4].slice(0, m[4].length - trail.length);
+      re.lastIndex -= trail.length; last = re.lastIndex;
+      out.push(urlLink(/^www\./i.test(url) ? "https://" + url : url, esc(url), true)); continue;
+    }
+    if (m[5] !== undefined) {                                                   // runs of * + =
+      const ch = m[5][0], prev = s[m.index - 1] || " ", next = s[last] || " ";
+      const canOpen = !/\s/.test(next), canClose = !/\s/.test(prev);
+      // a single * is italic only at word edges, so old notes like "a*b*c" or "2*3*4" stay as written
+      const inWordL = /[\p{L}\p{N}]/u.test(prev), inWordR = /[\p{L}\p{N}]/u.test(next);
+      let n = m[5].length; run++;
+      while (n > 0) {
+        const want = ch === "*" ? (n >= 2 ? ["**", "*"] : ["*"]) : (n >= 2 ? [ch + ch] : []);
+        let ci = -1;
+        if (want.length && canClose) for (let i = st.length - 1; i >= 0; i--) if (want.includes(st[i].k) && st[i].run !== run && !(st[i].k === "*" && inWordR)) { ci = i; break; }
+        if (ci >= 0) { n -= st[ci].k.length; close(ci); continue; }
+        if (want.length && canOpen && !(want[0] === "*" && inWordL)) { const k = want[0]; st.push({ k, run, idx: out.length, open: FMT_TAGS[k][0], close: FMT_TAGS[k][1] }); out.push(esc(k)); n -= k.length; continue; }
+        text(ch.repeat(n)); break;
+      }
+      continue;
+    }
+    const c = m[6].toLowerCase();                                               // {red} … {/}
+    if (c !== "/") { st.push({ k: "c", idx: out.length, open: `<span class="fc fc-${c}">`, close: "</span>" }); out.push(esc(m[0])); continue; }
+    let ci = -1; for (let i = st.length - 1; i >= 0; i--) if (st[i].k === "c") { ci = i; break; }
+    if (ci >= 0) close(ci); else text(m[0]);
+  }
+  text(s.slice(last));
+  return out.join("");
+}
+const LIST_LINE = /^\s*(?:([-*])|(\d+)\.)\s+(.*)$/;
+// Whole text → HTML. edit = for the contenteditable editor (<br> and removable images) instead of a card (pre-wrap "\n").
+// Empty lines right before/after a list are dropped: the list's own margin already makes the space.
+function fmtHtml(t, edit) {
+  const lines = tightImgs(t).split("\n"), isList = l => !IMG_ONE.test(l.trim()) && LIST_LINE.test(l);
+  const keep = lines.filter((l, i) => l.trim() || !(isList(lines[i - 1] || "") || isList(lines[i + 1] || "")));
+  let html = "", list = null, prevText = false;
+  const endList = () => { if (list) { html += `</${list}>`; list = null; } };
+  keep.forEach(ln => {
+    const img = ln.trim().match(IMG_ONE), li = !img && ln.match(LIST_LINE);
+    if (li) {
+      const k = li[2] ? "ol" : "ul";
+      if (list !== k) { endList(); html += k === "ol" && +li[2] !== 1 ? `<ol start="${+li[2]}">` : `<${k}>`; list = k; }
+      html += `<li>${inlineHtml(li[3])}</li>`; prevText = false; return;
+    }
+    endList();
+    if (prevText) html += edit ? "<br>" : "\n";
+    html += img ? (edit ? editorImg(img[1]) : `<span class="th inl-view"><img class="thumb" data-img="${img[1]}" alt=""></span>`) : inlineHtml(ln);
+    prevText = true;
+  });
+  endList();
+  return html;
+}
+// Text for search: markers removed, images as 🖼
+const plain = t => {
+  const html = fmtHtml(String(t || "").replace(/\[\[img:[a-z0-9]+\]\]/gi, "🖼")).replace(/<(ul|ol)\b[^>]*>|<\/li>/g, "\n").replace(/<[^>]+>/g, "");
+  const d = document.createElement("textarea"); d.innerHTML = html;
+  return d.value.replace(/\n{3,}/g, "\n\n").trim();
+};
+function richText(t, n) {
+  const legacy = n ? (n.images || []).filter(id => !imgIds(t).includes(id)) : [];
+  return fmtHtml(t) + thumbs(legacy);
+}
+// Plain text with clickable links (answers stay plain until phase 4 of note formatting)
 function linkify(t) {
   return esc(t).replace(/(\bhttps?:\/\/[^\s<]+|\bwww\.[^\s<]+)/gi, m => {
     const trail = (m.match(/[.,;:!?)\]]+$/) || [""])[0], url = trail ? m.slice(0, -trail.length) : m;
@@ -490,30 +578,71 @@ function linkify(t) {
     return `<a href="${href}" target="_blank" rel="noopener noreferrer">${url}</a>${trail}`;
   });
 }
-const IMG_RE = /(\[\[img:[a-z0-9]+\]\])/i, IMG_ONE = /^\[\[img:([a-z0-9]+)\]\]$/i;
-const imgIds = t => [...String(t || "").matchAll(/\[\[img:([a-z0-9]+)\]\]/gi)].map(m => m[1]);
-const plain = t => String(t || "").replace(/\[\[img:[a-z0-9]+\]\]/gi, "🖼").replace(/\n{3,}/g, "\n\n").trim();
-const tightImgs = t => String(t || "").replace(/\n+(\[\[img:[a-z0-9]+\]\])/gi, "\n$1").replace(/(\[\[img:[a-z0-9]+\]\])\n+/gi, "$1\n");
-function richText(t, n) {
-  const html = tightImgs(t).split(IMG_RE).map(p => { const m = p.match(IMG_ONE); return m ? `<span class="th inl-view"><img class="thumb" data-img="${m[1]}" alt=""></span>` : linkify(p); }).join("");
-  const legacy = n ? (n.images || []).filter(id => !imgIds(t).includes(id)) : [];
-  return html + thumbs(legacy);
-}
 function editorImg(id) { return `<span class="th inl" contenteditable="false"><img class="thumb" data-img="${id}" alt=""><button class="th-x" data-rmimg="${id}" title="Remove image">×</button></span>`; }
-function toEditorHtml(t) {
-  return String(t || "").split(IMG_RE).map(p => { const m = p.match(IMG_ONE); return m ? editorImg(m[1]) : esc(p).replace(/\n/g, "<br>"); }).join("");
+const toEditorHtml = t => fmtHtml(t, true);
+// Nearest palette colour for whatever colour the browser wrote (rgb(), #hex…)
+function nearestColor(css) {
+  const m = String(css || "").match(/\d+/g); let rgb;
+  if (/^#[0-9a-f]{6}$/i.test(css)) rgb = [1, 3, 5].map(i => parseInt(css.slice(i, i + 2), 16)); else if (m && m.length >= 3) rgb = m.slice(0, 3).map(Number); else return null;
+  let best = null, bd = Infinity;
+  Object.entries(FCOLORS).forEach(([k, h]) => { const d = [1, 3, 5].reduce((a, i, j) => a + (parseInt(h.slice(i, i + 2), 16) - rgb[j]) ** 2, 0); if (d < bd) { bd = d; best = k; } });
+  // very dark (= normal ink) is not a colour
+  return rgb.every(v => v < 90) ? null : best;
 }
+// Editor HTML → text with markers. Also cleans up the different HTML browsers produce (<strong>, <font>, style="…").
 function serialize(el) {
   let out = "";
+  const atLineStart = () => out === "" || out.endsWith("\n");
+  const addText = s => {
+    let e = s.replace(/[\\*\[{]/g, "\\$&").replace(/\+(?=\+)/g, "\\+").replace(/=(?==)/g, "\\=");
+    // "- " or "1. " typed at the start of a line is text, not a list
+    e = e.replace(/(^|\n)([ \t\u00a0]*)(-|\d+\.)(?=[ \t\u00a0])/g, (m0, a, sp, mk, off) => (off === 0 && !atLineStart()) ? m0 : a + sp + (mk === "-" ? "\\-" : mk.replace(".", "\\.")));
+    out += e;
+  };
+  const wrap = (node, a, b) => {
+    const start = out.length; walk(node);
+    const inner = out.slice(start); out = out.slice(0, start);
+    out += inner.split("\n").map(seg => {
+      if (!seg.trim() || IMG_ONE.test(seg.trim())) return seg;
+      const lead = seg.match(/^[\s\u00a0]*/)[0], tail = seg.match(/[\s\u00a0]*$/)[0];
+      return lead + a + seg.slice(lead.length, seg.length - tail.length) + b + tail;
+    }).join("\n");
+  };
   const walk = node => node.childNodes.forEach(c => {
-    if (c.nodeType === 3) out += c.nodeValue;
-    else if (c.nodeName === "BR") out += "\n";
-    else if (c.classList && c.classList.contains("th")) { const im = c.querySelector("img"); if (im) out += `\n[[img:${im.dataset.img}]]\n`; }
-    else { if (/^(DIV|P)$/.test(c.nodeName) && out && !out.endsWith("\n")) out += "\n"; walk(c); }
+    if (c.nodeType === 3) { addText(c.nodeValue); return; }
+    if (c.nodeType !== 1) return;
+    const tag = c.nodeName, st = c.style || {};
+    if (tag === "BR") { out += "\n"; return; }
+    if (c.classList.contains("th")) { const im = c.querySelector("img"); if (im) out += `\n[[img:${im.dataset.img}]]\n`; return; }
+    if (tag === "UL" || tag === "OL") {
+      if (!atLineStart()) out += "\n";
+      let i = +(c.getAttribute("start") || 1);
+      [...c.children].forEach(li => {
+        if (li.nodeName !== "LI") return;
+        const s0 = out.length; out += tag === "OL" ? `${i++}. ` : "- ";
+        const s1 = out.length; walk(li);
+        if (!out.slice(s1).trim()) { out = out.slice(0, s0); if (tag === "OL") i--; } else if (!out.endsWith("\n")) out += "\n";
+      });
+      return;
+    }
+    if (/^(DIV|P|LI)$/.test(tag) && !atLineStart()) out += "\n";
+    // inline formats, outermost first
+    let a = "", b = "";
+    const color = c.classList.contains("fc") ? (c.className.match(/fc-(red|ochre|green|blue|purple)/) || [])[1] : nearestColor(tag === "FONT" ? c.getAttribute("color") : st.color);
+    if (color) { a += `{${color}}`; b = "{/}" + b; }
+    if (tag === "MARK" || (st.backgroundColor && !/transparent|rgba\(0, 0, 0, 0\)/.test(st.backgroundColor))) { a += "=="; b = "==" + b; }
+    if (tag === "U" || /underline/.test(st.textDecoration || st.textDecorationLine || "")) { a += "++"; b = "++" + b; }
+    if (/^(B|STRONG)$/.test(tag) || st.fontWeight === "bold" || +st.fontWeight >= 600) { a += "**"; b = "**" + b; }
+    if (/^(I|EM)$/.test(tag) || st.fontStyle === "italic") { a += "*"; b = "*" + b; }
+    const href = tag === "A" && !c.classList.contains("auto") && c.getAttribute("href");
+    if (href && /^(https?:\/\/|mailto:)/i.test(href) && c.textContent.trim()) { a += "["; b = `](${href.replace(/[\s)]/g, encodeURIComponent)})` + b; }
+    if (a) wrap(c, a, b); else walk(c);
   });
   walk(el);
   return tightImgs(out).replace(/[\u00a0]/g, " ").replace(/\u200b/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
+// The same text as serialize() would give after a round trip through the editor (used to tell "really changed" apart)
+function canon(t) { const d = document.createElement("div"); d.innerHTML = toEditorHtml(t); return serialize(d); }
 const val = el => !el ? "" : (el.isContentEditable ? serialize(el) : el.value);
 function caretEnd(el) {
   el.focus();
@@ -619,7 +748,7 @@ function renderToday(L, R) {
   if (v.kind === "future") {
     const fs = futureSession(v.k), g = fs ? fs.g : 0, day = fs ? DAYS[g] : null;
     L.innerHTML = nav + (day ? `<h2 class="h-title nq-title">Coming up</h2><div class="context-card">
-      <div class="hand" style="font-size:24px">Scaglione ${day.step.n} · ${esc(day.step.title)}</div>
+      <div class="hand" style="font-size:20px">Scaglione ${day.step.n} · ${esc(day.step.title)}</div>
       <div style="color:var(--muted);font-size:12.5px">${esc(day.step.block.title)} — day ${day.di + 1} of ${day.step.days.length}</div>
       <div class="what">${esc(day.step.what)}</div></div><p class="empty">Notes are written on the day ✎</p>` : `<p class="empty">The plan ends here</p>`);
     R.innerHTML = day ? dayNav() + dateRow(`Week ${weekOf(g)} · upcoming session ${v.k}`, "pencil", fs.queued ? "rearranged · not started" : "planned · not started") + `
@@ -1426,7 +1555,7 @@ document.addEventListener("keydown", e => {
 function saveEditing() {
   const id = ui.editing, n = noteById(id), ed = $(`[data-edit="${id}"]`), v = val(ed);
   if (n && v) {
-    if (v !== editSource(n)) { // only save (and mark "edited") if something really changed
+    if (v !== canon(editSource(n))) { // only save (and mark "edited") if something really changed
       const keep = imgIds(v);
       (n.images || []).filter(x => !keep.includes(x)).forEach(x => IDB.del(x));
       n.text = v; n.images = keep; n.updatedAt = nowIso(); log("edit", n.id); save();
