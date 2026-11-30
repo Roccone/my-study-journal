@@ -102,7 +102,7 @@ One chat per phase (phases 0 and 1 can share one). Before publishing any phase: 
 
 0. ✅ **Mockup** (done 30 Nov 2026): toolbar, colours, highlight, floating highlight button, colour menu and link field approved; open questions answered (see §6). Also decided: whiter page and Patrick Hand font (see "App-wide style changes").
 1. ✅ **Style + format + rendering** (published 30 Nov 2026, PR #1; see "Phase 1 notes" below): first the app-wide style changes (page colour, Patrick Hand), checked on every section with screenshots. Then: markers ↔ HTML parser, cards/preview/History show formatting, search and exports strip markers. Tested with old notes and hand-written sample notes. No new editing features yet (no toolbar).
-2. 🔶 **Toolbar in note/question editors** (built 30 Nov 2026, PR open, see "Phase 2 notes"; new + edit): B/I/U, lists, `* ` and `1. ` shortcuts, link (button + paste on selection), colours, keyboard shortcuts, new Enter/save/Esc behaviour, updated hints.
+2. ✅ **Toolbar in note/question editors** (published 30 Nov 2026, PR #2, see "Phase 2 notes"; new + edit): B/I/U, lists, `* ` and `1. ` shortcuts, link (button + paste on selection), colours, keyboard shortcuts, new Enter/save/Esc behaviour, updated hints.
 3. **Highlight:** ~~toolbar button + ⌘⇧H~~ (done in phase 2) + floating button on saved cards + "Remove highlight".
 4. **Answers:** question answers and exercise answers (Code off) move from `<textarea>` to the same editor; Code toggle rules.
 
@@ -132,7 +132,7 @@ One chat per phase (phases 0 and 1 can share one). Before publishing any phase: 
 - **Lists:** empty lines right before/after a list are dropped (the list margin makes the space). Lines starting with `- `, `* ` or `1. ` in old notes now show as lists.
 - **Tests:** 45 parser checks (round trips, escapes, links, safety: `javascript:` links stay text, HTML is escaped) + headless Chrome screenshots of Notes, editing, search, Full plan.
 
-## 8. Phase 2 notes (built 30 Nov 2026)
+## 8. Phase 2 notes (published 30 Nov 2026)
 
 - **Code:** a "toolbar and keys" block in `app.js` right after the parser: `fmtBar(target)` (markup, `target` = `composer` or `edit`), `fmtExec()` (restores the saved selection, then `execCommand` with `styleWithCSS` off), `toggleHl()`, `setColor()`, link field (`openLinkPop`, `addLink`), `listShortcut()`, `editorKey()` (all keys of the note editors), `cancelComposer()` / `cancelEditing()` with `askSure()`, `saveComposer(outside)`. Styles at the end of `style.css`.
 - **Editor HTML:** `fmtHtml(t, true)` now writes colours as `<font color="#…">` and highlight as `<span style="background-color:#f8eba0">` (cards still use `.fc-*` classes and `<mark>`). This lets Chrome's own `foreColor` / `hiliteColor` split, replace and remove them; "Default" = `foreColor` with the ink colour, which `serialize()` ignores.

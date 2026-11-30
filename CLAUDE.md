@@ -71,11 +71,11 @@ First simple version of the Notion idea "new note type Exercise" (Claude's check
 
 Working and published (21 Nov 2026), in daily use by René. Note fixes and exercise answers published on `main` on 24 Nov 2026, after René's OK on the screenshots.
 
-**In progress: note formatting.** Plan decided on 30 Nov 2026 → see `PLAN.md`. Phase 0 (mockup) done and approved on 30 Nov 2026. **Phase 1 published on `main` on 30 Nov 2026** (PR #1): whiter paper, Patrick Hand, and the markers parser (cards, Notes section, Trash and preview show formatting; search ignores markers). **Phase 2 (toolbar + new keys) built on branch `note-formatting-phase-2`, PR open, waiting for René's OK on the screenshots and a backup before merging.**
+**In progress: note formatting.** Plan decided on 30 Nov 2026 → see `PLAN.md`. Phase 0 (mockup) done and approved on 30 Nov 2026. **Phase 1 published on `main` on 30 Nov 2026** (PR #1): whiter paper, Patrick Hand, and the markers parser (cards, Notes section, Trash and preview show formatting; search ignores markers). **Phase 2 published on `main` on 30 Nov 2026** (PR #2, after René's backup and OK on the screenshots): toolbar and new keys in the note/question editors.
 
 ## Next step
 
-Merge phase 2 after René's OK (check with Grammarly on in Brave: headless tests can't). Then phase 3 of `PLAN.md` (floating highlight button on saved cards), in a new chat.
+René checks phase 2 in Brave with Grammarly on, and whether ⌘⇧H reaches the page (headless tests can't). Then phase 3 of `PLAN.md` (floating highlight button on saved cards), in a new chat.
 
 ## Notes on sources
 
@@ -100,4 +100,4 @@ Merge phase 2 after René's OK (check with Grammarly on in Brave: headless tests
 - 30 Nov 2026 — Note formatting planned (`PLAN.md`); this file translated to English.
 - 30 Nov 2026 — Phase 0 mockup approved (`mockups/note-formatting.html`): text colours, highlight, toolbar; also whiter paper and Patrick Hand font.
 - 30 Nov 2026 — Phase 1 published (PR #1): style changes + markers parser and rendering.
-- 30 Nov 2026 — Phase 2 built (toolbar, shortcuts, link field, colours, highlight, new Enter/save/Esc keys); PR opened.
+- 30 Nov 2026 — Phase 2 published (PR #2): toolbar, shortcuts, link field, colours, highlight, new Enter/save/Esc keys.
