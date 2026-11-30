@@ -458,11 +458,12 @@ function notesPanel(date) {
   if (ui.composer) {
     const q = ui.composer.type === "question", withAns = q && ui.composer.answer !== null;
     return html + `<div class="composer"><div class="row"><span class="lab">${q ? "❓ New question" : "📝 New note"}</span><span class="spacer"></span>
-      <button class="btn sec" id="cImg" title="Add image (or paste one)">🖼</button><button class="btn ter" id="cCancel">Cancel</button><button class="btn primary" id="cSave">✓ Done</button></div>
+      <button class="btn ter" id="cCancel">Cancel</button><button class="btn primary" id="cSave">✓ Done</button></div>
+      ${fmtBar("composer")}
       <div class="qa"><div class="editor" contenteditable="true" id="cText" data-ph="${q ? "What do you want to ask?" : "Write your note…"}">${toEditorHtml(ui.composer.text)}</div>
       ${q && !withAns ? `<button class="btn sec add-ans" id="cAddAns">+ Add answer</button>` : ""}
       ${withAns ? `<div class="ans-line"></div><textarea id="cAns" placeholder="Write the answer…">${esc(ui.composer.answer)}</textarea>` : ""}</div>
-      <div class="hint">Enter to save · Shift+Enter for a new line · paste or 🖼 to add images · links become clickable</div></div>`;
+      <div class="hint">${EDIT_HINT} · * or 1. + Space for lists · paste or 🖼 to add images</div></div>`;
   }
   // Add buttons: secondary (brown) buttons with only the icon; the label shows as a tooltip on hover (data-tip, see style.css)
   if (isT) html += `<div class="add-row"><button class="btn add" data-add="note" data-tip="New note" aria-label="New note">+ 📝</button><button class="btn add" data-add="question" data-tip="New question" aria-label="New question">+ ❓</button></div>`;
@@ -498,7 +499,10 @@ const FMT_TAGS = { "**": ["<b>", "</b>"], "*": ["<i>", "</i>"], "++": ["<u>", "<
 const urlLink = (href, inner, auto) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"${auto ? ` class="auto"` : ""}>${inner}</a>`;
 // One line of text → HTML. Markers are matched in pairs with a small stack: a marker that never
 // gets closed (or closes across another one) simply stays visible as text, so the HTML is always well nested.
-function inlineHtml(s, inLink) {
+// edit = editor version: colours as <font color> and highlight as a background span, the forms
+// document.execCommand("foreColor"/"hiliteColor") understands, so the toolbar can split and remove them cleanly.
+const HL = "#f8eba0", EDIT_TAGS = { "==": [`<span style="background-color:${HL}">`, "</span>"] };
+function inlineHtml(s, inLink, edit) {
   const re = new RegExp(INLINE_RE.source, "gi"), out = [], st = [];
   let last = 0, m, run = 0;
   const text = t => { if (t) out.push(esc(t)); };
@@ -506,7 +510,7 @@ function inlineHtml(s, inLink) {
   while ((m = re.exec(s))) {
     text(s.slice(last, m.index)); last = re.lastIndex;
     if (m[1] !== undefined) { text(m[1]); continue; }                         // \* → *
-    if (m[2] !== undefined) { if (inLink) text(m[0]); else out.push(urlLink(m[3], inlineHtml(m[2], true))); continue; }
+    if (m[2] !== undefined) { if (inLink) text(m[0]); else out.push(urlLink(m[3], inlineHtml(m[2], true, edit))); continue; }
     if (m[4] !== undefined) {                                                   // plain URL → clickable, as before
       if (inLink) { text(m[4]); continue; }
       const trail = (m[4].match(/[.,;:!?)\]=+]+$/) || [""])[0], url = m[4].slice(0, m[4].length - trail.length);
@@ -524,13 +528,13 @@ function inlineHtml(s, inLink) {
         let ci = -1;
         if (want.length && canClose) for (let i = st.length - 1; i >= 0; i--) if (want.includes(st[i].k) && st[i].run !== run && !(st[i].k === "*" && inWordR)) { ci = i; break; }
         if (ci >= 0) { n -= st[ci].k.length; close(ci); continue; }
-        if (want.length && canOpen && !(want[0] === "*" && inWordL)) { const k = want[0]; st.push({ k, run, idx: out.length, open: FMT_TAGS[k][0], close: FMT_TAGS[k][1] }); out.push(esc(k)); n -= k.length; continue; }
+        if (want.length && canOpen && !(want[0] === "*" && inWordL)) { const k = want[0]; const tg = (edit && EDIT_TAGS[k]) || FMT_TAGS[k]; st.push({ k, run, idx: out.length, open: tg[0], close: tg[1] }); out.push(esc(k)); n -= k.length; continue; }
         text(ch.repeat(n)); break;
       }
       continue;
     }
     const c = m[6].toLowerCase();                                               // {red} … {/}
-    if (c !== "/") { st.push({ k: "c", idx: out.length, open: `<span class="fc fc-${c}">`, close: "</span>" }); out.push(esc(m[0])); continue; }
+    if (c !== "/") { st.push({ k: "c", idx: out.length, open: edit ? `<font color="${FCOLORS[c]}">` : `<span class="fc fc-${c}">`, close: edit ? "</font>" : "</span>" }); out.push(esc(m[0])); continue; }
     let ci = -1; for (let i = st.length - 1; i >= 0; i--) if (st[i].k === "c") { ci = i; break; }
     if (ci >= 0) close(ci); else text(m[0]);
   }
@@ -550,11 +554,11 @@ function fmtHtml(t, edit) {
     if (li) {
       const k = li[2] ? "ol" : "ul";
       if (list !== k) { endList(); html += k === "ol" && +li[2] !== 1 ? `<ol start="${+li[2]}">` : `<${k}>`; list = k; }
-      html += `<li>${inlineHtml(li[3])}</li>`; prevText = false; return;
+      html += `<li>${inlineHtml(li[3], false, edit)}</li>`; prevText = false; return;
     }
     endList();
     if (prevText) html += edit ? "<br>" : "\n";
-    html += img ? (edit ? editorImg(img[1]) : `<span class="th inl-view"><img class="thumb" data-img="${img[1]}" alt=""></span>`) : inlineHtml(ln);
+    html += img ? (edit ? editorImg(img[1]) : `<span class="th inl-view"><img class="thumb" data-img="${img[1]}" alt=""></span>`) : inlineHtml(ln, false, edit);
     prevText = true;
   });
   endList();
@@ -586,8 +590,14 @@ function nearestColor(css) {
   if (/^#[0-9a-f]{6}$/i.test(css)) rgb = [1, 3, 5].map(i => parseInt(css.slice(i, i + 2), 16)); else if (m && m.length >= 3) rgb = m.slice(0, 3).map(Number); else return null;
   let best = null, bd = Infinity;
   Object.entries(FCOLORS).forEach(([k, h]) => { const d = [1, 3, 5].reduce((a, i, j) => a + (parseInt(h.slice(i, i + 2), 16) - rgb[j]) ** 2, 0); if (d < bd) { bd = d; best = k; } });
-  // very dark (= normal ink) is not a colour
-  return rgb.every(v => v < 90) ? null : best;
+  // only real palette colours count: normal ink, the question violet or a colour Chrome copies
+  // when two lines are joined is "no colour"
+  return bd < 2500 ? best : null;
+}
+// A background counts as highlight only if it is yellowish (not the editor's own near-white, not transparent)
+function isHl(bg) {
+  const m = String(bg || "").match(/[\d.]+/g); if (!m || m.length < 3 || (m.length > 3 && +m[3] === 0)) return false;
+  const [r, g, b] = m.map(Number); return r > 200 && g > 200 && b < 215;
 }
 // Editor HTML → text with markers. Also cleans up the different HTML browsers produce (<strong>, <font>, style="…").
 function serialize(el) {
@@ -630,7 +640,7 @@ function serialize(el) {
     let a = "", b = "";
     const color = c.classList.contains("fc") ? (c.className.match(/fc-(red|ochre|green|blue|purple)/) || [])[1] : nearestColor(tag === "FONT" ? c.getAttribute("color") : st.color);
     if (color) { a += `{${color}}`; b = "{/}" + b; }
-    if (tag === "MARK" || (st.backgroundColor && !/transparent|rgba\(0, 0, 0, 0\)/.test(st.backgroundColor))) { a += "=="; b = "==" + b; }
+    if (tag === "MARK" || isHl(st.backgroundColor)) { a += "=="; b = "==" + b; }
     if (tag === "U" || /underline/.test(st.textDecoration || st.textDecorationLine || "")) { a += "++"; b = "++" + b; }
     if (/^(B|STRONG)$/.test(tag) || st.fontWeight === "bold" || +st.fontWeight >= 600) { a += "**"; b = "**" + b; }
     if (/^(I|EM)$/.test(tag) || st.fontStyle === "italic") { a += "*"; b = "*" + b; }
@@ -644,6 +654,194 @@ function serialize(el) {
 // The same text as serialize() would give after a round trip through the editor (used to tell "really changed" apart)
 function canon(t) { const d = document.createElement("div"); d.innerHTML = toEditorHtml(t); return serialize(d); }
 const val = el => !el ? "" : (el.isContentEditable ? serialize(el) : el.value);
+
+/* ---------- note formatting: toolbar and keys in the note/question editors (phase 2, PLAN.md §2–§3) ----------
+   The toolbar changes the editor in place with document.execCommand (it gives undo for free); the editor is never
+   redrawn while René types. serialize() then turns whatever HTML the browser made back into markers. */
+const EDIT_HINT = "Enter for a new line · ⌘ Enter or ✓ to save · Esc to cancel";
+const INK = "#3e3550";
+const FC_NAMES = { red: "Brick red", ochre: "Ochre", green: "Sage green", blue: "Dusty blue", purple: "Wisteria" };
+// target = "composer" (new note/question) or "edit" (saved card in edit mode)
+function fmtBar(target) {
+  const sw = Object.entries(FCOLORS).map(([k, h]) => `<button class="sw" style="background:${h}" data-fcolor="${k}" title="${FC_NAMES[k]}" aria-label="${FC_NAMES[k]}"></button>`).join("");
+  return `<div class="fmt-wrap" data-fmt="${target}"><div class="fmt-bar" role="toolbar" aria-label="Formatting">
+    <button class="fb" data-fcmd="bold" data-tip="Bold ⌘B">B</button>
+    <button class="fb i" data-fcmd="italic" data-tip="Italic ⌘I">I</button>
+    <button class="fb u" data-fcmd="underline" data-tip="Underline ⌘U">U</button>
+    <span class="sep"></span>
+    <button class="fb" data-fcmd="insertUnorderedList" data-tip="Bullet list  * + Space"><span class="lst">•≡</span></button>
+    <button class="fb" data-fcmd="insertOrderedList" data-tip="Numbered list  1. + Space"><span class="lst">1≡</span></button>
+    <span class="sep"></span>
+    <button class="fb" data-pop="link" data-tip="Link">🔗</button>
+    <button class="fb color" data-pop="color" data-tip="Text colour"><span class="a">A<i></i></span><span class="car">▾</span></button>
+    <button class="fb hl-btn" data-fcmd="hl" data-tip="Highlight ⌘⇧H">🖍</button>
+    <span class="sep"></span>
+    <button class="fb" data-fcmd="img" data-tip="Image (or paste one)">🖼</button></div>
+  <div class="pop" data-p="color" hidden><div class="cmenu">${sw}<button class="def" data-fcolor="">Default</button></div></div>
+  <div class="pop" data-p="link" hidden><div class="lfield"><input data-link-in placeholder="Paste or type a link…" spellcheck="false"><button class="btn primary" data-link-add>Add</button></div></div></div>`;
+}
+const fmtEd = w => w && (w.dataset.fmt === "composer" ? $("#cText") : $("[data-edit]"));
+const isNoteEditor = el => !!el && (el.id === "cText" || !!(el.dataset && el.dataset.edit));
+// Puts the selection back where it was in the editor (after a click in the link field, for example)
+function fmtRestore(ed) {
+  ed.focus();
+  const r = ui.lastRange;
+  if (r && ed.contains(r.startContainer)) { const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+}
+const elOf = n => n && (n.nodeType === 1 ? n : n.parentElement);
+function hlAt(n, ed) { for (n = elOf(n); n && n !== ed; n = n.parentElement) if (n.nodeName === "MARK" || isHl(n.style.backgroundColor)) return true; return false; }
+// The colour at the cursor: the innermost element with a colour decides (ink = "Default" = null)
+function colorAt(n, ed) {
+  for (n = elOf(n); n && n !== ed; n = n.parentElement) {
+    const c = n.nodeName === "FONT" ? n.getAttribute("color") : n.style.color;
+    if (c) return nearestColor(c);
+  }
+  return null;
+}
+const linkAt = (n, ed) => { const a = elOf(n) && elOf(n).closest("a"); return a && ed.contains(a) ? a : null; };
+function closePops() {
+  let was = false;
+  document.querySelectorAll(".fmt-wrap .pop").forEach(p => { if (!p.hidden) was = true; p.hidden = true; });
+  document.querySelectorAll(".fmt-wrap [data-pop]").forEach(b => b.classList.remove("on"));
+  return was;
+}
+// Lights up the active formats (violet) and the colour line under "A"
+function fmtRefresh() {
+  const w = $(".fmt-wrap"), ed = fmtEd(w), s = getSelection();
+  if (!ed || !s.rangeCount || !ed.contains(s.anchorNode)) return;
+  ["bold", "italic", "underline", "insertUnorderedList", "insertOrderedList"].forEach(c => {
+    let on = false; try { on = document.queryCommandState(c); } catch (e) {}
+    w.querySelector(`[data-fcmd="${c}"]`).classList.toggle("on", on);
+  });
+  const n = s.getRangeAt(0).startContainer, k = colorAt(n, ed);
+  w.querySelector('[data-fcmd="hl"]').classList.toggle("on", hlAt(n, ed));
+  w.querySelector(".fb.color .a i").style.background = k ? FCOLORS[k] : "";
+  w.querySelectorAll(".sw").forEach(x => x.classList.toggle("on", x.dataset.fcolor === k));
+}
+function fmtExec(ed, cmd, value, here) {
+  if (here) ed.focus(); else fmtRestore(ed);
+  document.execCommand("styleWithCSS", false, false); // <b> <i> <u> <font>, not style="…"
+  document.execCommand(cmd, false, value);
+  ui.lastRange = getSelection().rangeCount ? getSelection().getRangeAt(0).cloneRange() : ui.lastRange;
+  fmtRefresh();
+}
+function toggleHl(ed) {
+  fmtRestore(ed);
+  const s = getSelection(), on = s.rangeCount && hlAt(s.getRangeAt(0).startContainer, ed);
+  fmtExec(ed, "hiliteColor", on ? "transparent" : HL);
+}
+function setColor(ed, k) { fmtExec(ed, "foreColor", k ? FCOLORS[k] : INK); }
+function openLinkPop(w, ed) {
+  const p = w.querySelector('.pop[data-p="link"]'), inp = p.querySelector("input"), s = getSelection();
+  const a = s.rangeCount && ed.contains(s.anchorNode) ? linkAt(s.anchorNode, ed) : null;
+  inp.value = a ? a.getAttribute("href") : ""; inp.classList.remove("bad");
+  p.hidden = false; w.querySelector('[data-pop="link"]').classList.add("on"); placePop(w, "link");
+  setTimeout(() => inp.focus(), 0);
+}
+// Enter in the link field: adds the link (or changes the one at the cursor). An empty field removes it.
+function addLink(w, ed) {
+  const inp = w.querySelector("[data-link-in]");
+  let url = inp.value.trim();
+  if (url && !/^(https?:\/\/|mailto:)/i.test(url)) url = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(url) ? "mailto:" + url : "https://" + url;
+  if (url && !/^(https?:\/\/|mailto:)[^\s<>"]+\.[^\s<>"]+$/i.test(url)) { inp.classList.add("bad"); inp.focus(); return; }
+  closePops(); fmtRestore(ed);
+  const s = getSelection(), a = s.rangeCount ? linkAt(s.anchorNode, ed) : null;
+  if (a && s.isCollapsed) { const r = document.createRange(); r.selectNodeContents(a); s.removeAllRanges(); s.addRange(r); }
+  if (!url) { if (a) fmtExec(ed, "unlink", null, true); return; }
+  if (s.isCollapsed) fmtExec(ed, "insertHTML", `<a href="${esc(url)}">${esc(url.replace(/^mailto:/i, ""))}</a>&#8203;`, true);
+  else fmtExec(ed, "createLink", url, true);
+}
+function placePop(w, k) {
+  const b = w.querySelector(`[data-pop="${k}"]`), p = w.querySelector(`.pop[data-p="${k}"]`);
+  p.style.left = Math.max(0, Math.min(b.offsetLeft - 10, w.clientWidth - p.offsetWidth)) + "px";
+}
+// The toolbar never takes the focus away from the editor (except the link field)
+document.addEventListener("mousedown", e => {
+  const w = e.target.closest(".fmt-wrap");
+  if (w && !e.target.closest("input")) e.preventDefault();
+  if (!e.target.closest(".fmt-wrap .pop, .fmt-wrap [data-pop]")) closePops();
+});
+document.addEventListener("click", e => {
+  const w = e.target.closest(".fmt-wrap"), b = e.target.closest("button"), ed = fmtEd(w);
+  if (!w || !b || !ed) return;
+  const d = b.dataset;
+  if (d.fcmd === "img") { closePops(); ui.imgTarget = w.dataset.fmt; $("#imgFile").click(); return; }
+  if (d.fcmd === "hl") { closePops(); toggleHl(ed); return; }
+  if (d.fcmd) { closePops(); fmtExec(ed, d.fcmd); return; }
+  if (d.pop) {
+    const p = w.querySelector(`.pop[data-p="${d.pop}"]`), was = !p.hidden; closePops();
+    if (was) return;
+    if (d.pop === "link") openLinkPop(w, ed); else { p.hidden = false; b.classList.add("on"); placePop(w, d.pop); fmtRefresh(); }
+    return;
+  }
+  if (d.fcolor !== undefined) { closePops(); setColor(ed, d.fcolor); return; }
+  if (d.linkAdd !== undefined) addLink(w, ed);
+});
+// "* " / "- " / "1. " + Space (or Tab) at the start of a line → list
+function listShortcut(e) {
+  const s = getSelection(); if (!s.rangeCount || !s.isCollapsed) return false;
+  const r = s.getRangeAt(0), n = elOf(r.startContainer);
+  if (!n || n.closest("li")) return false;
+  const pre = document.createRange(); pre.setStart(n.closest("div, p"), 0); pre.setEnd(r.startContainer, r.startOffset);
+  const d = document.createElement("div"); d.appendChild(pre.cloneContents());
+  d.querySelectorAll("br, .th").forEach(x => x.replaceWith("\n"));
+  const line = d.textContent.split("\n").pop(), t = line.replace(/​/g, "");
+  const kind = /^[*-]$/.test(t) ? "insertUnorderedList" : (/^1\.$/.test(t) ? "insertOrderedList" : null);
+  if (!kind) return false;
+  e.preventDefault();
+  for (let i = 0; i < line.length; i++) document.execCommand("delete");
+  document.execCommand(kind);
+  fmtRefresh();
+  return true;
+}
+// Keys inside a note/question editor. Returns true when the key was used here.
+function editorKey(e, ed) {
+  const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+  if (e.isComposing) return false;
+  if (e.key === "Enter" && mod) { e.preventDefault(); ed.id === "cText" ? $("#cSave").click() : $(`[data-save-edit="${ed.dataset.edit}"]`).click(); return true; }
+  if (e.key === "Enter") {
+    // inside a list the browser makes the next bullet (and ends the list on an empty bullet); elsewhere a plain new line
+    if (!elOf(getSelection().anchorNode)?.closest("li")) { e.preventDefault(); document.execCommand("insertLineBreak"); }
+    return true;
+  }
+  if (mod && e.shiftKey && k === "h") { e.preventDefault(); toggleHl(ed); return true; }
+  if (mod && !e.shiftKey && (k === "b" || k === "i" || k === "u")) { e.preventDefault(); fmtExec(ed, { b: "bold", i: "italic", u: "underline" }[k]); return true; }
+  if ((e.key === " " || e.key === "Tab") && !mod && !e.shiftKey && !e.altKey) return listShortcut(e);
+  return false;
+}
+// "Cancel" (button or Esc) asks "Sure? Click again" first when there is unsaved text
+function askSure(btn) {
+  if (!btn || btn.dataset.sure) return false;
+  btn.dataset.sure = "1"; btn.classList.add("sure"); btn.textContent = "Sure? Click again";
+  return true;
+}
+function resetSure() { document.querySelectorAll(".composer #cCancel[data-sure], .edit-wrap [data-cancel][data-sure]").forEach(b => { delete b.dataset.sure; b.classList.remove("sure"); b.textContent = "Cancel"; }); }
+function cancelComposer() {
+  const ed = $("#cText"), ans = $("#cAns");
+  if ((val(ed) || (ans && ans.value.trim())) && askSure($("#cCancel"))) return;
+  imgIds(val(ed)).forEach(id => IDB.del(id)); ui.composer = null; render();
+}
+function cancelEditing() {
+  const ed = $("[data-edit]"), n = noteById(ui.editing);
+  if (ed && n && val(ed) !== canon(editSource(n)) && askSure($(".edit-wrap [data-cancel]"))) return;
+  cancelEditImages(); ui.editing = null; rerenderKeep();
+}
+// Saves the new note/question. outside = click elsewhere in the app: an empty note just closes.
+function saveComposer(outside) {
+  const ed = $("#cText"); if (!ed || !ui.composer) return false;
+  const v = val(ed), imgs = imgIds(v);
+  if (!v) { if (outside) { ui.composer = null; return true; } toast("Write something first"); return false; }
+  const type = ui.composer.type, ansEl = $("#cAns"), ans = ansEl ? ansEl.value.trim() : "";
+  const nid = addNote(type, v);
+  if (imgs.length) { noteById(nid).images = [...imgs]; save(); }
+  if (ans) { const n = noteById(nid); n.answer = ans; n.answeredAt = nowIso(); save(); }
+  ui.composer = null;
+  // After adding a note we show "All notes", so the new note is always visible
+  ui.todayTag = "all";
+  toast(type === "note" ? "Note saved 📝" : "Question saved ❓");
+  return true;
+}
+
 function caretEnd(el) {
   el.focus();
   if (!el.isContentEditable) { el.setSelectionRange(el.value.length, el.value.length); return; }
@@ -693,8 +891,10 @@ function cardHtml(n, o = {}) {
       <div class="tools wide"><button class="btn sec" data-restore="${n.id}">Ripristina</button><button class="btn ter danger" data-purge="${n.id}">Elimina</button></div></div>`;
   }
   if (ui.editing === n.id) {
-    return `<div class="card ${isQ ? "q" : ""}">${ic}<div class="body"><div class="editor" contenteditable="true" data-edit="${n.id}">${toEditorHtml(ui.editText ?? editSource(n))}</div>
-      <div class="edit-act"><button class="btn sec" id="eImg" title="Add image">🖼 Image</button><span class="spacer"></span><button class="btn ter" data-cancel>Cancel</button><button class="btn primary" data-save-edit="${n.id}">✓ Save</button></div></div></div>`;
+    // The toolbar sits above the card, outside it; .edit-wrap holds both, so clicks on the toolbar are not "outside"
+    return `<div class="edit-wrap">${fmtBar("edit")}<div class="card editing ${isQ ? "q" : ""}">${ic}<div class="body"><div class="editor" contenteditable="true" data-edit="${n.id}">${toEditorHtml(ui.editText ?? editSource(n))}</div>
+      <div class="edit-act"><span class="spacer"></span><button class="btn ter" data-cancel>Cancel</button><button class="btn primary" data-save-edit="${n.id}">✓ Save</button></div>
+      <div class="hint">${EDIT_HINT}</div></div></div></div>`;
   }
   let ans = "";
   if (isQ && ui.answering === n.id) {
@@ -1280,7 +1480,7 @@ function cancelEditImages() {
 document.addEventListener("selectionchange", () => {
   const s = getSelection(); if (!s.rangeCount) return;
   const r = s.getRangeAt(0), node = r.startContainer, el = node.nodeType === 1 ? node : node.parentElement;
-  if (el && el.closest && el.closest(".editor")) ui.lastRange = r.cloneRange();
+  if (el && el.closest && el.closest(".editor")) { ui.lastRange = r.cloneRange(); fmtRefresh(); }
 });
 function openLightbox(src) { const lb = $("#lightbox"); lb.innerHTML = `<img src="${src}" alt=""><button class="lb-x" title="Close">×</button>`; lb.hidden = false; }
 function closeLightbox() { const lb = $("#lightbox"); lb.hidden = true; lb.innerHTML = ""; }
@@ -1292,6 +1492,9 @@ document.addEventListener("paste", e => {
   e.preventDefault();
   if (files.length) { attachImages(files, target); return; }
   const text = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+  // a URL pasted onto selected text makes that text a link
+  const sel = getSelection(), url = text.trim();
+  if (!sel.isCollapsed && /^(https?:\/\/|mailto:)\S+$/i.test(url)) { document.execCommand("createLink", false, url); return; }
   if (text) document.execCommand("insertText", false, text);
 });
 
@@ -1378,6 +1581,7 @@ document.addEventListener("click", e => {
   if (ds.editBtn) { ui.editing = ds.editBtn; ui.editText = null; ui.answering = null; rerenderKeep(); setTimeout(() => { const ed = $(`[data-edit="${ds.editBtn}"]`); if (ed) caretEnd(ed); }, 20); return; }
   if (ds.answerBtn) { startAnswering(ds.answerBtn); return; }
   if (ds.ansCode !== undefined) { ui.ansCode = !ui.ansCode; setCodeLook(el, $(`[data-answer="${ui.answering}"]`), ui.ansCode); return; }
+  if (ds.cancel !== undefined && ui.editing) { cancelEditing(); return; }
   if (ds.cancel !== undefined) { cancelEditImages(); ui.editing = null; ui.answering = null; rerenderKeep(); return; }
   if (ds.saveEdit) { saveEditing(); rerenderKeep(); return; }
   if (ds.saveAnswer && noteById(ds.saveAnswer)?.type === "exercise") { saveAnswering(); rerenderKeep(); return; }
@@ -1429,22 +1633,9 @@ document.addEventListener("click", e => {
       setCodeLook(el, ta, on); ta.focus(); break;
     }
     case "allBtn": ui.allTasks = !ui.allTasks; ui.allAnim = ui.allTasks; render(); ui.allAnim = false; break;
-    case "cCancel": imgIds(val($("#cText"))).forEach(id => IDB.del(id)); ui.composer = null; render(); break;
-    case "cImg": ui.imgTarget = "composer"; $("#imgFile").click(); break;
-    case "eImg": ui.imgTarget = "edit"; $("#imgFile").click(); break;
+    case "cCancel": cancelComposer(); break;
     case "cAddAns": ui.composer.answer = ""; render(); setTimeout(() => { const a = $("#cAns"); if (a) a.focus(); }, 20); break;
-    case "cSave": {
-      const v = val($("#cText")), imgs = imgIds(v);
-      if (!v) { toast("Write something first"); return; }
-      const type = ui.composer.type, ansEl = $("#cAns"), ans = ansEl ? ansEl.value.trim() : "";
-      const nid = addNote(type, v);
-      if (imgs.length) { noteById(nid).images = [...imgs]; save(); }
-      if (ans) { const n = noteById(nid); n.answer = ans; n.answeredAt = nowIso(); save(); }
-      ui.composer = null;
-      // After adding a note we show "All notes", so the new note is always visible
-      ui.todayTag = "all";
-      render(); toast(type === "note" ? "Note saved 📝" : "Question saved ❓"); break;
-    }
+    case "cSave": if (saveComposer()) render(); break;
     case "dayPrev":
     case "prevDay": {
       const v = ui.view;
@@ -1518,6 +1709,7 @@ document.addEventListener("change", e => {
   if (e.target.id === "imgFile") { const files = [...e.target.files]; e.target.value = ""; attachImages(files, ui.imgTarget); }
 });
 document.addEventListener("input", e => {
+  if (isNoteEditor(e.target)) { resetSure(); fmtRefresh(); }
   if (e.target.id === "cText" && ui.composer) ui.composer.text = val(e.target);
   if (e.target.id === "cAns" && ui.composer) ui.composer.answer = e.target.value;
   if (e.target.id === "exAns") ui.exDraft = { id: e.target.dataset.ex, text: e.target.value, code: e.target.classList.contains("code") };
@@ -1527,6 +1719,15 @@ document.addEventListener("input", e => {
   if (e.target.id === "nfQ") { ui.nf.q = e.target.value; const x = $("#nfQClear"); if (x) x.hidden = !ui.nf.q; renderNotesLists(); }
 });
 document.addEventListener("keydown", e => {
+  // the link field under the toolbar: Enter adds, Esc closes (and goes back to the text)
+  if (e.target.matches && e.target.matches("[data-link-in]")) {
+    const w = e.target.closest(".fmt-wrap");
+    if (e.key === "Enter") { e.preventDefault(); addLink(w, fmtEd(w)); }
+    if (e.key === "Escape") { e.preventDefault(); closePops(); fmtRestore(fmtEd(w)); }
+    return;
+  }
+  const fed = e.target.closest ? e.target.closest(".editor") : null;
+  if (isNoteEditor(fed) && editorKey(e, fed)) return;
   if (e.target.id === "nfDate" && e.key === "Enter") applyTypedFilter(e.target);
   // Code answers: Enter = new line (code has many lines), ⌘/Ctrl + Enter = save
   if (e.key === "Enter" && e.target.tagName === "TEXTAREA" && e.target.classList.contains("code")) {
@@ -1536,9 +1737,8 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     const t = e.target.closest ? (e.target.closest(".editor") || e.target) : e.target;
     if (t.id === "exAns") { e.preventDefault(); saveExercise(); return; }
-    if (t.id === "cText" || t.id === "cAns") { e.preventDefault(); $("#cSave").click(); }
+    if (t.id === "cAns") { e.preventDefault(); $("#cSave").click(); }
     else if (t.id === "homeEdit") { e.preventDefault(); $("#homeSave").click(); }
-    else if (t.dataset && t.dataset.edit) { e.preventDefault(); $(`[data-save-edit="${t.dataset.edit}"]`).click(); }
     else if (t.dataset && t.dataset.answer) { e.preventDefault(); $(`[data-save-answer="${t.dataset.answer}"]`).click(); }
   }
   if (e.target.id === "tfDate" && e.key === "Enter") { const s2 = fromDmy(e.target.value); if (s2) { ui.tf.date = s2; renderTrash($("#left"), $("#right")); } else if (!e.target.value.trim()) { ui.tf.date = null; renderTrash($("#left"), $("#right")); } else toast("Use the format dd/mm/yyyy"); }
@@ -1546,7 +1746,14 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("#modal").hidden) { closeModal(); return; }
   if (e.key === "Escape" && ui.selected) { ui.selected = null; document.querySelectorAll(".card.selected").forEach(c => c.classList.remove("selected")); }
   // Esc = cancel. cancelEditImages() also deletes images pasted during this edit, so they don't stay around unused
-  if (e.key === "Escape") { if (calEl) closeCal(); else if (ui.composer) { ui.composer = null; render(); } else if (ui.editing || ui.answering) { if (ui.editing) cancelEditImages(); ui.editing = ui.answering = null; rerenderKeep(); } }
+  // Notes and questions ask "Sure? Click again" first if there is unsaved text
+  if (e.key === "Escape") {
+    if (calEl) closeCal();
+    else if (closePops()) { const w = $(".fmt-wrap"); if (w) fmtRestore(fmtEd(w)); }
+    else if (ui.composer) cancelComposer();
+    else if (ui.editing) cancelEditing();
+    else if (ui.answering) { ui.answering = null; rerenderKeep(); }
+  }
 });
 
 /* ---------- edit with a double-click, save by clicking outside ---------- */
@@ -1622,7 +1829,7 @@ function caretAt(ed, chars) {
 document.addEventListener("dblclick", e => {
   const card = e.target.closest(".card[data-card]");
   // Not on buttons, links or images (those keep their own click), and never in the trash (read-only)
-  if (!card || card.classList.contains("trash-card") || e.target.closest("button, a, img, .tools, textarea, .editor")) return;
+  if (!card || card.classList.contains("trash-card") || e.target.closest("button, a, img, .tools, textarea, .editor, .fmt-wrap")) return;
   const id = card.dataset.card, n = noteById(id);
   if (!n) return;
   // Double-click on the answer of a question → edit the answer
@@ -1647,11 +1854,21 @@ document.addEventListener("dblclick", e => {
 // otherwise the button you clicked (e.g. "Next session") would disappear before receiving the click.
 let pendingRedraw = null; // the old editor box, if the page still has to be redrawn
 document.addEventListener("mousedown", e => {
-  if (!ui.editing && !ui.answering) return;
+  if (!ui.editing && !ui.answering && !ui.composer) return;
+  // Dragging a scrollbar is not a click "elsewhere"
+  const t = e.target; if (t.clientWidth && e.offsetX > t.clientWidth) return;
+  if (t.closest(".lightbox, .modal-bg, .cal, .toast")) return;
+  // New note/question (Daily tasks): a click anywhere outside the composer saves it (tabs and navigation too)
+  if (ui.composer) {
+    const box = $("#cText"), comp = box && box.closest(".composer");
+    if (comp && !comp.contains(t)) { saveComposer(true); pendingRedraw = box; }
+    return;
+  }
   const box = $(ui.editing ? `[data-edit="${ui.editing}"]` : `[data-answer="${ui.answering}"]`);
-  const card = box && box.closest(".card");
-  // Clicks inside the card (text, 🖼 button, Cancel/Save) or on popups (image preview, calendar, messages) don't count as "outside"
-  if (!card || card.contains(e.target) || e.target.closest(".lightbox, .modal-bg, .cal, .toast")) return;
+  // the card being edited, together with its toolbar (.edit-wrap)
+  const card = box && (box.closest(".edit-wrap") || box.closest(".card"));
+  // Clicks inside the card (text, toolbar, Cancel/Save) or on popups (image preview, calendar, messages) don't count as "outside"
+  if (!card || card.contains(t)) return;
   if (ui.editing) saveEditing(); else saveAnswering();
   pendingRedraw = box;
 }, true);
