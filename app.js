@@ -1418,6 +1418,10 @@ document.addEventListener("mousedown", e => {
 });
 
 /* ---------- chiudere il quaderno cliccando fuori ---------- */
+// Popups that browser extensions put on the page (Grammarly's suggestion cards: <grammarly-popups>,
+// <grammarly-extension>…) are custom elements, usually with a shadow root. A click there is not a click
+// "elsewhere": it must not save/close the card being edited or close the book. The app itself has no custom elements.
+const fromExtension = e => e.composedPath().some(n => n.nodeType === 1 && n.tagName.includes("-"));
 function hasUnsaved() {
   const he = document.querySelector("#homeEdit"); if (he && he.value.trim() !== ((D.home && D.home[ui.section]) ?? HOME[ui.section].def)) return true;
   if (ui.composer && (ui.composer.text.trim() || (ui.composer.answer || "").trim())) return true;
@@ -1436,7 +1440,7 @@ function closeBook() {
   render();
 }
 document.addEventListener("mousedown", e => {
-  if (!ui.open) return;
+  if (!ui.open || fromExtension(e)) return;
   if (e.target.closest(".book, .cal, .toast, .modal-bg, .lightbox, .float-hl")) return;
   closeBook();
 });
@@ -1984,6 +1988,7 @@ document.addEventListener("click", e => {
 let pendingRedraw = null; // the old editor box, if the page still has to be redrawn
 document.addEventListener("mousedown", e => {
   if (!ui.editing && !ui.answering && !ui.composer) return;
+  if (fromExtension(e)) return; // e.g. clicking a Grammarly suggestion
   // Dragging a scrollbar is not a click "elsewhere"
   const t = e.target; if (t.clientWidth && e.offsetX > t.clientWidth) return;
   if (t.closest(".lightbox, .modal-bg, .cal, .toast")) return;

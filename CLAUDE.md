@@ -53,6 +53,7 @@ A digital bullet journal to follow René's vibe-coding study plan day by day (Re
 - **Toolbar** (phase 2) above the composer and above a card in edit mode (`.edit-wrap` = toolbar + card; clicks inside it are not "outside"). On cards and the exercise field it is sticky: it stays at the top of the list while scrolling a long note or answer (1 Dec 2026): B · I · U | • · 1. | 🔗 · A ▾ · 🖍 | 🖼. ⌘B/I/U, ⌘⇧H highlight. `* ` / `- ` / `1. ` + Space (or Tab) at the start of a line starts a list; Enter on an empty bullet ends it. 🔗 opens an inline field (an empty field removes the link at the cursor); a URL pasted on selected text becomes a link.
 - In the editor colours are `<font color>` and highlight is a background span, so `execCommand("foreColor"/"hiliteColor")` can split and remove them; `serialize()` maps them back (only near-exact palette colours and yellowish backgrounds count).
 - New note: a click anywhere outside the composer saves it first (an empty one just closes), then the click goes on (tabs, navigation…).
+- **Clicks on extension popups don't count as "outside"** (1 Dec 2026, René): clicking a Grammarly suggestion used to save and close the card. Now clicks inside custom elements (Grammarly's `<grammarly-…>` popups; the app has none of its own) are ignored by the click-outside save and by "close the book" (`fromExtension()` in `app.js`).
 - **Answers** (phase 4): question and exercise answers use the same editor and keys, with a toolbar without 🖼 (no images in answers). With "</> Code" on the answer stays plain monospace text; turning Code on drops the formatting after "Sure? Click again". See `PLAN.md` §9.
 - **Floating highlight** (phase 3): drag-select text on a saved note, question or answer → "🖍 Highlight" (or "Remove highlight") above the selection. Not an edit (no "edited"). Not in the trash, the exercise title or Code answers.
 
@@ -77,7 +78,7 @@ Working and published (21 Nov 2026), in daily use by René. Note fixes and exerc
 
 ## Next step
 
-Note formatting is done. Still to check in real Brave: Grammarly on, and whether ⌘⇧H reaches the page. Next feature: pick one from "Pending ideas" (or the "later" list in `PLAN.md` §2).
+Note formatting is done. Grammarly: clicking its suggestions no longer closes the card (fix on branch `fix/grammarly-click-outside`; tested with a simulated popup, René confirms in Brave). Still to check: whether ⌘⇧H reaches the page. Next feature: pick one from "Pending ideas" (or the "later" list in `PLAN.md` §2).
 
 ## Notes on sources
 
