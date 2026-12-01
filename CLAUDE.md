@@ -73,11 +73,11 @@ First simple version of the Notion idea "new note type Exercise" (Claude's check
 
 Working and published (21 Nov 2026), in daily use by René. Note fixes and exercise answers published on `main` on 24 Nov 2026, after René's OK on the screenshots.
 
-**In progress: note formatting.** Plan decided on 30 Nov 2026 → see `PLAN.md`. Phase 0 (mockup) done and approved on 30 Nov 2026. **Phase 1 published on `main` on 30 Nov 2026** (PR #1): whiter paper, Patrick Hand, and the markers parser (cards, Notes section, Trash and preview show formatting; search ignores markers). **Phase 2 published on `main` on 30 Nov 2026** (PR #2, after René's backup and OK on the screenshots): toolbar and new keys in the note/question editors. **Phases 4 and 3 built and tested on 1 Dec 2026** on branch `note-formatting-phase-4-3` (answers first, at René's request): formatted answers + floating highlight button. Not published yet.
+**In progress: note formatting.** Plan decided on 30 Nov 2026 → see `PLAN.md`. Phase 0 (mockup) done and approved on 30 Nov 2026. **Phase 1 published on `main` on 30 Nov 2026** (PR #1): whiter paper, Patrick Hand, and the markers parser (cards, Notes section, Trash and preview show formatting; search ignores markers). **Phase 2 published on `main` on 30 Nov 2026** (PR #2, after René's backup and OK on the screenshots): toolbar and new keys in the note/question editors. **Phases 4 and 3 published on `main` on 1 Dec 2026** (PR #3, after René's backup and check; answers first, at René's request): formatted answers, floating highlight button, sticky toolbar. **Note formatting is complete.**
 
 ## Next step
 
-René exports a backup and checks phases 3–4 (branch `note-formatting-phase-4-3`); after his OK: PR, merge to `main`, update this file. Still open from phase 2: check in Brave with Grammarly on, and whether ⌘⇧H reaches the page.
+Note formatting is done. Still to check in real Brave: Grammarly on, and whether ⌘⇧H reaches the page. Next feature: pick one from "Pending ideas" (or the "later" list in `PLAN.md` §2).
 
 ## Notes on sources
 
@@ -103,4 +103,4 @@ René exports a backup and checks phases 3–4 (branch `note-formatting-phase-4-
 - 30 Nov 2026 — Phase 0 mockup approved (`mockups/note-formatting.html`): text colours, highlight, toolbar; also whiter paper and Patrick Hand font.
 - 30 Nov 2026 — Phase 1 published (PR #1): style changes + markers parser and rendering.
 - 30 Nov 2026 — Phase 2 published (PR #2): toolbar, shortcuts, link field, colours, highlight, new Enter/save/Esc keys.
-- 1 Dec 2026 — Phases 4 (formatted answers) and 3 (floating highlight button) built on a branch; fix for ⌘B right after Enter.
+- 1 Dec 2026 — Phases 4 (formatted answers) and 3 (floating highlight button) published (PR #3), with sticky toolbar and a fix for ⌘B right after Enter.

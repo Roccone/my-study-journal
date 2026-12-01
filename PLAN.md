@@ -103,8 +103,8 @@ One chat per phase (phases 0 and 1 can share one). Before publishing any phase: 
 0. ✅ **Mockup** (done 30 Nov 2026): toolbar, colours, highlight, floating highlight button, colour menu and link field approved; open questions answered (see §6). Also decided: whiter page and Patrick Hand font (see "App-wide style changes").
 1. ✅ **Style + format + rendering** (published 30 Nov 2026, PR #1; see "Phase 1 notes" below): first the app-wide style changes (page colour, Patrick Hand), checked on every section with screenshots. Then: markers ↔ HTML parser, cards/preview/History show formatting, search and exports strip markers. Tested with old notes and hand-written sample notes. No new editing features yet (no toolbar).
 2. ✅ **Toolbar in note/question editors** (published 30 Nov 2026, PR #2, see "Phase 2 notes"; new + edit): B/I/U, lists, `* ` and `1. ` shortcuts, link (button + paste on selection), colours, keyboard shortcuts, new Enter/save/Esc behaviour, updated hints.
-3. ✅ **Highlight** (built 1 Dec 2026 together with phase 4, after it; see "Phases 3–4 notes"): ~~toolbar button + ⌘⇧H~~ (done in phase 2) + floating button on saved cards + "Remove highlight".
-4. ✅ **Answers** (built 1 Dec 2026, before phase 3 at René's request; see "Phases 3–4 notes"): question answers and exercise answers (Code off) move from `<textarea>` to the same editor; Code toggle rules.
+3. ✅ **Highlight** (published 1 Dec 2026, PR #3, together with phase 4; see "Phases 3–4 notes"): ~~toolbar button + ⌘⇧H~~ (done in phase 2) + floating button on saved cards + "Remove highlight".
+4. ✅ **Answers** (published 1 Dec 2026, PR #3, before phase 3 at René's request; see "Phases 3–4 notes"): question answers and exercise answers (Code off) move from `<textarea>` to the same editor; Code toggle rules.
 
 ## 6. Risks and open questions
 
@@ -142,7 +142,7 @@ One chat per phase (phases 0 and 1 can share one). Before publishing any phase: 
 - **Not changed:** answers (question answers, `#cAns`, exercise answers) keep their old keys until phase 4. Floating highlight button = phase 3.
 - **Tests:** headless Chrome driven over CDP with real key presses: lists by `- `/`*`+Tab/`1. `, Enter on empty bullet, ⌘B, ⌘⇧H toggle, colours (red → part blue → Default), link field, URL paste on selection, ⌘Enter, Esc "Sure?", click outside / on a tab saves, empty composer closes, old notes saved unchanged stay "not edited", Notes section editing. Not testable headless: Grammarly, and whether Brave lets the page take ⌘⇧H.
 
-## 9. Phases 3–4 notes (built 1 Dec 2026, branch `note-formatting-phase-4-3`)
+## 9. Phases 3–4 notes (published 1 Dec 2026, PR #3)
 
 **Phase 4 — answers**
 - **Where:** the answer under a question (composer `#cAns` and card), the exercise answer on the ✏️ task card (`#exAns`) and on the exercise card. All are `.editor ans-ed` (contenteditable) built by `ansField()`; with "</> Code" on they stay a monospace `<textarea>`.
