@@ -41,18 +41,20 @@ A digital bullet journal to follow René's vibe-coding study plan day by day (Re
 - **Daily tasks:** one task at a time with "✓ Done"; "all tasks" shows the full list. Navigation: All sessions ⌄ · ← Previous session · Next session → · Go today. Automatic intro before the first day of each step, then "🎯 Section goal". Date "Week X · 20 Nov 26".
 - **History:** home with editable description and "See history →"; then completed sessions from the most recent, in pages with arrows (like the Full plan). Each session: "Week X · day · date" (smaller text), "X/Y tasks done, X points", time of first–last ✓, tasks with time, notes/questions of the day. Top-right: search (filters tasks) and "All sessions ⌄" (same menu as the other sections) that jumps to the date. Read-only.
 - **Notes and questions:** editor with inline images (🖼 in the toolbar or paste), clickable links, answers under questions, selectable cards, trash with restore and permanent delete with confirmation. Formatting toolbar while writing/editing (see "Note formatting" below). Enter = new line; save with ✓, ⌘/Ctrl+Enter or a click anywhere else in the app; Esc cancels (asks "Sure? Click again" if there is unsaved text).
-- **Editing notes (24 Nov, keys changed 30 Nov):** double-click a note or question → edit mode with the cursor where clicked (Daily tasks and Notes; History and Trash stay read-only). Double-click a question's answer → edit the answer. Esc = cancel (asks first if the text changed), ⌘Enter, ✓ Save or click outside = save, Enter = new line. Answers still use Enter = save until phase 4. If the text is emptied, click outside cancels (old text stays). The ✍🏻 button stays. Saves (and shows "edited") only if the text changed.
+- **Editing notes (24 Nov, keys changed 30 Nov):** double-click a note or question → edit mode with the cursor where clicked (Daily tasks and Notes; History and Trash stay read-only). Double-click a question's answer → edit the answer. Esc = cancel (asks first if the text changed), ⌘Enter, ✓ Save or click outside = save, Enter = new line. Answers (phase 4) use the same keys. If the text is emptied, click outside cancels (old text stays). The ✍🏻 button stays. Saves (and shows "edited") only if the text changed.
 - **Add buttons:** "+ 📝" and "+ ❓" (left page of Daily tasks) are secondary light-brown buttons (`.btn.add`, background `#e8dac6`, text `#6e5139`, hover `#8b6a4c` with white text), icon only, tooltip "New note" / "New question" on hover (mouse devices only).
 - **Note filters (Daily tasks):** the filter row is always visible. With at most one type: "Filter:" + "All notes" disabled. With 2+ types: "Filter: All notes · Notes · Questions · Exercises" (only the types present that day); after adding a note it goes back to "All notes"; if the selected type disappears, back to "All notes". Filters are tertiary buttons (`.ftag`), bold text only, no background: normal = light brown `#b39c83`, selected = violet (`--brown`) + underline. The Notes section has two columns (Notes / Questions) and an "All · Notes · Exercises" filter above the Notes column (`ui.nfCol`).
 - **Task tags:** icon instead of text (📖 lesson, ✏️ exercise, 🛠️ project, 🔍 check, 📓 journal), colour by type; the name shows as a tooltip on hover or click (click outside or mouse-out closes it; the click doesn't tick the task).
 - **Style:** violet palette for text and buttons, green for progress, handwritten font **Patrick Hand** (weight 400) for titles and dates, paper `#fefdfa`, soft page animations. Patrick Hand replaced Caveat on 30 Nov 2026: every `--hand` size was reduced by ~15% and bold weights dropped to 400.
 
-### Note formatting (phases 1–2, 30 Nov 2026)
+### Note formatting (phases 1–2, 30 Nov 2026; 3–4, 1 Dec 2026)
 
 - Notes are stored as text with markers (`**` `*` `++` `==` `{red}…{/}` `[text](url)` `- ` `1. `), see `PLAN.md` §4. One parser block in `app.js`.
-- **Toolbar** (phase 2) above the composer and above a card in edit mode (`.edit-wrap` = toolbar + card; clicks inside it are not "outside"): B · I · U | • · 1. | 🔗 · A ▾ · 🖍 | 🖼. ⌘B/I/U, ⌘⇧H highlight. `* ` / `- ` / `1. ` + Space (or Tab) at the start of a line starts a list; Enter on an empty bullet ends it. 🔗 opens an inline field (an empty field removes the link at the cursor); a URL pasted on selected text becomes a link.
+- **Toolbar** (phase 2) above the composer and above a card in edit mode (`.edit-wrap` = toolbar + card; clicks inside it are not "outside"). On cards and the exercise field it is sticky: it stays at the top of the list while scrolling a long note or answer (1 Dec 2026): B · I · U | • · 1. | 🔗 · A ▾ · 🖍 | 🖼. ⌘B/I/U, ⌘⇧H highlight. `* ` / `- ` / `1. ` + Space (or Tab) at the start of a line starts a list; Enter on an empty bullet ends it. 🔗 opens an inline field (an empty field removes the link at the cursor); a URL pasted on selected text becomes a link.
 - In the editor colours are `<font color>` and highlight is a background span, so `execCommand("foreColor"/"hiliteColor")` can split and remove them; `serialize()` maps them back (only near-exact palette colours and yellowish backgrounds count).
 - New note: a click anywhere outside the composer saves it first (an empty one just closes), then the click goes on (tabs, navigation…).
+- **Answers** (phase 4): question and exercise answers use the same editor and keys, with a toolbar without 🖼 (no images in answers). With "</> Code" on the answer stays plain monospace text; turning Code on drops the formatting after "Sure? Click again". See `PLAN.md` §9.
+- **Floating highlight** (phase 3): drag-select text on a saved note, question or answer → "🖍 Highlight" (or "Remove highlight") above the selection. Not an edit (no "edited"). Not in the trash, the exercise title or Code answers.
 
 ### Exercise answers (published 24 Nov 2026)
 
@@ -61,7 +63,7 @@ First simple version of the Notion idea "new note type Exercise" (Claude's check
 - **Where:** the ✏️ exercise task (`E`), when it's the current task, has a "Your answer…" field + "</> Code" + "Save answer" (+ "saved HH:MM" if already saved). Optional. The draft survives re-renders (`ui.exDraft`).
 - **"exercise" note:** `{ type: "exercise", taskId, text: exercise text (copied), answer, code }`. One live note per exercise: saving again updates it (if the old one is in the trash, a new one is created). Date = the day it's written.
 - **"Save answer" does NOT tick the task** (decided with René): drafts are allowed.
-- **Font:** monospace only when "</> Code" is on (René's choice, per answer; no auto-detection). Code mode: Enter = new line, ⌘/Ctrl+Enter = save. Without Code: Enter saves, Shift+Enter new line.
+- **Font:** monospace only when "</> Code" is on (René's choice, per answer; no auto-detection). Since phase 4 of note formatting: Enter = new line and ⌘/Ctrl+Enter = save in both modes; without Code the answer has the formatting toolbar.
 - **Card:** ✏️ icon, exercise text as title (brown, not editable), answer below. Double-click anywhere on the card or ✍🏻 = edit the answer (with the Code toggle); click outside or Enter saves, Esc cancels, emptied answer = old one stays. Trash, restore and delete like other notes.
 - **Notes section and Trash:** exercises sit in the 📝 Notes column.
 - **History:** session summary shows "+ 1 note · 1 question · 1 exercise answer".
@@ -71,11 +73,11 @@ First simple version of the Notion idea "new note type Exercise" (Claude's check
 
 Working and published (21 Nov 2026), in daily use by René. Note fixes and exercise answers published on `main` on 24 Nov 2026, after René's OK on the screenshots.
 
-**In progress: note formatting.** Plan decided on 30 Nov 2026 → see `PLAN.md`. Phase 0 (mockup) done and approved on 30 Nov 2026. **Phase 1 published on `main` on 30 Nov 2026** (PR #1): whiter paper, Patrick Hand, and the markers parser (cards, Notes section, Trash and preview show formatting; search ignores markers). **Phase 2 published on `main` on 30 Nov 2026** (PR #2, after René's backup and OK on the screenshots): toolbar and new keys in the note/question editors.
+**In progress: note formatting.** Plan decided on 30 Nov 2026 → see `PLAN.md`. Phase 0 (mockup) done and approved on 30 Nov 2026. **Phase 1 published on `main` on 30 Nov 2026** (PR #1): whiter paper, Patrick Hand, and the markers parser (cards, Notes section, Trash and preview show formatting; search ignores markers). **Phase 2 published on `main` on 30 Nov 2026** (PR #2, after René's backup and OK on the screenshots): toolbar and new keys in the note/question editors. **Phases 4 and 3 built and tested on 1 Dec 2026** on branch `note-formatting-phase-4-3` (answers first, at René's request): formatted answers + floating highlight button. Not published yet.
 
 ## Next step
 
-René checks phase 2 in Brave with Grammarly on, and whether ⌘⇧H reaches the page (headless tests can't). Then phase 3 of `PLAN.md` (floating highlight button on saved cards), in a new chat.
+René exports a backup and checks phases 3–4 (branch `note-formatting-phase-4-3`); after his OK: PR, merge to `main`, update this file. Still open from phase 2: check in Brave with Grammarly on, and whether ⌘⇧H reaches the page.
 
 ## Notes on sources
 
@@ -101,3 +103,4 @@ René checks phase 2 in Brave with Grammarly on, and whether ⌘⇧H reaches the
 - 30 Nov 2026 — Phase 0 mockup approved (`mockups/note-formatting.html`): text colours, highlight, toolbar; also whiter paper and Patrick Hand font.
 - 30 Nov 2026 — Phase 1 published (PR #1): style changes + markers parser and rendering.
 - 30 Nov 2026 — Phase 2 published (PR #2): toolbar, shortcuts, link field, colours, highlight, new Enter/save/Esc keys.
+- 1 Dec 2026 — Phases 4 (formatted answers) and 3 (floating highlight button) built on a branch; fix for ⌘B right after Enter.

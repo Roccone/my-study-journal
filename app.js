@@ -462,7 +462,7 @@ function notesPanel(date) {
       ${fmtBar("composer")}
       <div class="qa"><div class="editor" contenteditable="true" id="cText" data-ph="${q ? "What do you want to ask?" : "Write your note…"}">${toEditorHtml(ui.composer.text)}</div>
       ${q && !withAns ? `<button class="btn sec add-ans" id="cAddAns">+ Add answer</button>` : ""}
-      ${withAns ? `<div class="ans-line"></div><textarea id="cAns" placeholder="Write the answer…">${esc(ui.composer.answer)}</textarea>` : ""}</div>
+      ${withAns ? `<div class="ans-line"></div>${ansField('id="cAns"', ui.composer.answer, false, "Write the answer…")}` : ""}</div>
       <div class="hint">${EDIT_HINT} · * or 1. + Space for lists · paste or 🖼 to add images</div></div>`;
   }
   // Add buttons: secondary (brown) buttons with only the icon; the label shows as a tooltip on hover (data-tip, see style.css)
@@ -574,7 +574,10 @@ function richText(t, n) {
   const legacy = n ? (n.images || []).filter(id => !imgIds(t).includes(id)) : [];
   return fmtHtml(t) + thumbs(legacy);
 }
-// Plain text with clickable links (answers stay plain until phase 4 of note formatting)
+// An answer → HTML. "</> Code" answers are plain text (links only); the others use the markers, like notes (phase 4)
+const ansHtml = n => n.code ? linkify(n.answer || "") : fmtHtml(n.answer || "");
+const ansPlain = n => n.code ? (n.answer || "") : plain(n.answer);
+// Plain text with clickable links (used for code answers)
 function linkify(t) {
   return esc(t).replace(/(\bhttps?:\/\/[^\s<]+|\bwww\.[^\s<]+)/gi, m => {
     const trail = (m.match(/[.,;:!?)\]]+$/) || [""])[0], url = trail ? m.slice(0, -trail.length) : m;
@@ -654,6 +657,29 @@ function serialize(el) {
 // The same text as serialize() would give after a round trip through the editor (used to tell "really changed" apart)
 function canon(t) { const d = document.createElement("div"); d.innerHTML = toEditorHtml(t); return serialize(d); }
 const val = el => !el ? "" : (el.isContentEditable ? serialize(el) : el.value);
+// Plain text (a code answer) → text with markers: every marker character gets escaped, so nothing turns into formatting
+function rawToMarkers(t) { const d = document.createElement("div"); d.innerHTML = esc(t).replace(/\n/g, "<br>"); return serialize(d); }
+// Text with markers → plain text for "</> Code": the formatting goes, list lines keep their "- " / "1. "
+function markersToRaw(t) {
+  return String(t || "").split("\n").map(l => {
+    if (IMG_ONE.test(l.trim())) return "";
+    const m = l.match(LIST_LINE); return m ? (m[1] ? "- " : m[2] + ". ") + plain(m[3]) : plain(l);
+  }).join("\n").trim();
+}
+// Does the editor have any formatting (that "</> Code" would drop)?
+const hasFmt = ed => !!ed.querySelector("b, strong, i, em, u, font, mark, ul, ol, a:not(.auto), span[style*=background]");
+// The answer field: the formatting editor, or a plain monospace textarea when "</> Code" is on
+function ansField(attrs, text, code, ph) {
+  return code ? `<textarea ${attrs} class="code" placeholder="${ph}" spellcheck="false">${esc(text)}</textarea>`
+    : `<div class="editor ans-ed" contenteditable="true" ${attrs} data-ph="${ph}">${toEditorHtml(text)}</div>`;
+}
+// What's in an answer field, in the format it is saved in (code: only the end is trimmed, to keep the indentation)
+const ansValue = f => f.tagName === "TEXTAREA" ? f.value.replace(/\s+$/, "") : serialize(f);
+// Is the answer field the same as the saved answer? (canon(): an unchanged old answer doesn't count as edited)
+function ansSame(n, f) {
+  const code = f.tagName === "TEXTAREA", v = ansValue(f);
+  return !!n.code === code && v === (code ? (n.answer || "") : canon(n.answer || ""));
+}
 
 /* ---------- note formatting: toolbar and keys in the note/question editors (phase 2, PLAN.md §2–§3) ----------
    The toolbar changes the editor in place with document.execCommand (it gives undo for free); the editor is never
@@ -661,8 +687,9 @@ const val = el => !el ? "" : (el.isContentEditable ? serialize(el) : el.value);
 const EDIT_HINT = "Enter for a new line · ⌘ Enter or ✓ to save · Esc to cancel";
 const INK = "#3e3550";
 const FC_NAMES = { red: "Brick red", ochre: "Ochre", green: "Sage green", blue: "Dusty blue", purple: "Wisteria" };
-// target = "composer" (new note/question) or "edit" (saved card in edit mode)
-function fmtBar(target) {
+// target = "composer" (new note/question), "edit" (saved card in edit mode), "answer" (answer on a card), "ex" (exercise field)
+// noImg = no 🖼 button (answers have no images)
+function fmtBar(target, noImg) {
   const sw = Object.entries(FCOLORS).map(([k, h]) => `<button class="sw" style="background:${h}" data-fcolor="${k}" title="${FC_NAMES[k]}" aria-label="${FC_NAMES[k]}"></button>`).join("");
   return `<div class="fmt-wrap" data-fmt="${target}"><div class="fmt-bar" role="toolbar" aria-label="Formatting">
     <button class="fb" data-fcmd="bold" data-tip="Bold ⌘B">B</button>
@@ -675,13 +702,24 @@ function fmtBar(target) {
     <button class="fb" data-pop="link" data-tip="Link">🔗</button>
     <button class="fb color" data-pop="color" data-tip="Text colour"><span class="a">A<i></i></span><span class="car">▾</span></button>
     <button class="fb hl-btn" data-fcmd="hl" data-tip="Highlight ⌘⇧H">🖍</button>
-    <span class="sep"></span>
-    <button class="fb" data-fcmd="img" data-tip="Image (or paste one)">🖼</button></div>
+    ${noImg ? "" : `<span class="sep"></span>
+    <button class="fb" data-fcmd="img" data-tip="Image (or paste one)">🖼</button>`}</div>
   <div class="pop" data-p="color" hidden><div class="cmenu">${sw}<button class="def" data-fcolor="">Default</button></div></div>
   <div class="pop" data-p="link" hidden><div class="lfield"><input data-link-in placeholder="Paste or type a link…" spellcheck="false"><button class="btn primary" data-link-add>Add</button></div></div></div>`;
 }
-const fmtEd = w => w && (w.dataset.fmt === "composer" ? $("#cText") : $("[data-edit]"));
-const isNoteEditor = el => !!el && (el.id === "cText" || !!(el.dataset && el.dataset.edit));
+// The editor a toolbar works on: the one last focused next to it (the composer has two: question and answer), else the first
+const fmtEd = w => {
+  if (!w) return null;
+  const sc = w.parentElement, l = ui.lastEd;
+  return l && l.isConnected && sc.contains(l) ? l : sc.querySelector(".editor");
+};
+// The toolbar of an editor: the closest .fmt-wrap sitting next to it or next to one of its parents
+function wrapOf(ed) {
+  for (let p = ed && ed.parentElement; p; p = p.parentElement) { const w = p.querySelector(":scope > .fmt-wrap"); if (w) return w; }
+  return null;
+}
+const isNoteEditor = el => !!(el && el.classList && el.classList.contains("editor"));
+document.addEventListener("focusin", e => { if (isNoteEditor(e.target)) { ui.lastEd = e.target; fmtRefresh(); } });
 // Puts the selection back where it was in the editor (after a click in the link field, for example)
 function fmtRestore(ed) {
   ed.focus();
@@ -707,8 +745,11 @@ function closePops() {
 }
 // Lights up the active formats (violet) and the colour line under "A"
 function fmtRefresh() {
-  const w = $(".fmt-wrap"), ed = fmtEd(w), s = getSelection();
-  if (!ed || !s.rangeCount || !ed.contains(s.anchorNode)) return;
+  const s = getSelection(); if (!s.rangeCount) return;
+  const ed = elOf(s.anchorNode)?.closest(".editor"), w = ed && wrapOf(ed);
+  if (!w) return;
+  // the composer's 🖼 adds images to the question, not to its answer
+  const img = w.querySelector('[data-fcmd="img"]'); if (img) img.disabled = ed.id === "cAns";
   ["bold", "italic", "underline", "insertUnorderedList", "insertOrderedList"].forEach(c => {
     let on = false; try { on = document.queryCommandState(c); } catch (e) {}
     w.querySelector(`[data-fcmd="${c}"]`).classList.toggle("on", on);
@@ -725,10 +766,11 @@ function fmtExec(ed, cmd, value, here) {
   ui.lastRange = getSelection().rangeCount ? getSelection().getRangeAt(0).cloneRange() : ui.lastRange;
   fmtRefresh();
 }
-function toggleHl(ed) {
-  fmtRestore(ed);
+// here = from the keyboard: the cursor is already in the editor (the remembered selection may be a step behind)
+function toggleHl(ed, here) {
+  if (here) ed.focus(); else fmtRestore(ed);
   const s = getSelection(), on = s.rangeCount && hlAt(s.getRangeAt(0).startContainer, ed);
-  fmtExec(ed, "hiliteColor", on ? "transparent" : HL);
+  fmtExec(ed, "hiliteColor", on ? "transparent" : HL, true);
 }
 function setColor(ed, k) { fmtExec(ed, "foreColor", k ? FCOLORS[k] : INK); }
 function openLinkPop(w, ed) {
@@ -798,14 +840,20 @@ function listShortcut(e) {
 function editorKey(e, ed) {
   const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
   if (e.isComposing) return false;
-  if (e.key === "Enter" && mod) { e.preventDefault(); ed.id === "cText" ? $("#cSave").click() : $(`[data-save-edit="${ed.dataset.edit}"]`).click(); return true; }
+  if (e.key === "Enter" && mod) {
+    e.preventDefault();
+    const b = ed.id === "cText" || ed.id === "cAns" ? $("#cSave") : ed.id === "exAns" ? $("#exSave")
+      : ed.dataset.edit ? $(`[data-save-edit="${ed.dataset.edit}"]`) : $(`[data-save-answer="${ed.dataset.answer}"]`);
+    if (b) b.click();
+    return true;
+  }
   if (e.key === "Enter") {
     // inside a list the browser makes the next bullet (and ends the list on an empty bullet); elsewhere a plain new line
     if (!elOf(getSelection().anchorNode)?.closest("li")) { e.preventDefault(); document.execCommand("insertLineBreak"); }
     return true;
   }
-  if (mod && e.shiftKey && k === "h") { e.preventDefault(); toggleHl(ed); return true; }
-  if (mod && !e.shiftKey && (k === "b" || k === "i" || k === "u")) { e.preventDefault(); fmtExec(ed, { b: "bold", i: "italic", u: "underline" }[k]); return true; }
+  if (mod && e.shiftKey && k === "h") { e.preventDefault(); toggleHl(ed, true); return true; }
+  if (mod && !e.shiftKey && (k === "b" || k === "i" || k === "u")) { e.preventDefault(); fmtExec(ed, { b: "bold", i: "italic", u: "underline" }[k], null, true); return true; }
   if ((e.key === " " || e.key === "Tab") && !mod && !e.shiftKey && !e.altKey) return listShortcut(e);
   return false;
 }
@@ -815,10 +863,14 @@ function askSure(btn) {
   btn.dataset.sure = "1"; btn.classList.add("sure"); btn.textContent = "Sure? Click again";
   return true;
 }
-function resetSure() { document.querySelectorAll(".composer #cCancel[data-sure], .edit-wrap [data-cancel][data-sure]").forEach(b => { delete b.dataset.sure; b.classList.remove("sure"); b.textContent = "Cancel"; }); }
+function resetSure() {
+  document.querySelectorAll("#cCancel[data-sure], [data-cancel][data-sure], .code-tg[data-sure]").forEach(b => {
+    delete b.dataset.sure; b.classList.remove("sure"); b.textContent = b.classList.contains("code-tg") ? "</> Code" : "Cancel";
+  });
+}
 function cancelComposer() {
   const ed = $("#cText"), ans = $("#cAns");
-  if ((val(ed) || (ans && ans.value.trim())) && askSure($("#cCancel"))) return;
+  if ((val(ed) || val(ans)) && askSure($("#cCancel"))) return;
   imgIds(val(ed)).forEach(id => IDB.del(id)); ui.composer = null; render();
 }
 function cancelEditing() {
@@ -831,7 +883,7 @@ function saveComposer(outside) {
   const ed = $("#cText"); if (!ed || !ui.composer) return false;
   const v = val(ed), imgs = imgIds(v);
   if (!v) { if (outside) { ui.composer = null; return true; } toast("Write something first"); return false; }
-  const type = ui.composer.type, ansEl = $("#cAns"), ans = ansEl ? ansEl.value.trim() : "";
+  const type = ui.composer.type, ans = val($("#cAns"));
   const nid = addNote(type, v);
   if (imgs.length) { noteById(nid).images = [...imgs]; save(); }
   if (ans) { const n = noteById(nid); n.answer = ans; n.answeredAt = nowIso(); save(); }
@@ -853,10 +905,14 @@ function thumbs(ids, editable) {
   return `<div class="thumbs">${ids.map(id => `<span class="th"><img class="thumb" data-img="${id}" alt="">${editable ? `<button class="th-x" data-rmimg="${id}" title="Remove image">×</button>` : ""}</span>`).join("")}</div>`;
 }
 // The answer of an exercise: monospace font only if René switched on "</> Code" for it
-function exAnswerHtml(n) { return `<div class="ans"><div class="atext ${n.code ? "code" : ""}">${linkify(n.answer || "")}</div></div>`; }
-// The answer box used both on the task card and when editing an exercise note
-function exAnswerBox(attrs, text, code) {
-  return `<textarea ${attrs} class="${code ? "code" : ""}" placeholder="Your answer…" spellcheck="${code ? "false" : "true"}">${esc(text)}</textarea>`;
+function exAnswerHtml(n) { return `<div class="ans"><div class="atext ${n.code ? "code" : ""}">${ansHtml(n)}</div></div>`; }
+// The answer being written/edited on a question or exercise card: toolbar (not in Code mode) + field + buttons + hint.
+// ui.answerText = the text after a "</> Code" switch (the field is redrawn), otherwise the saved answer.
+function answeringHtml(n, ph, code) {
+  const text = ui.answerText ?? (n.answer || "");
+  return `<div class="ans">${code ? "" : fmtBar("answer", true)}${ansField(`data-answer="${n.id}"`, text, code, ph)}
+    <div class="edit-act">${n.type === "exercise" ? codeToggle("data-ans-code", code) : ""}<span class="spacer"></span><button class="btn ter" data-cancel>Cancel</button><button class="btn primary" data-save-answer="${n.id}">Save answer</button></div>
+    <div class="hint">${EDIT_HINT}</div></div>`;
 }
 // The "</> Code" switch. aria-pressed tells screen readers (and our CSS) whether it is on
 function codeToggle(attr, on) { return `<button class="code-tg ${on ? "on" : ""}" ${attr} aria-pressed="${on}" title="Show the answer as code (monospace font)">&lt;/&gt; Code</button>`; }
@@ -871,11 +927,8 @@ function exerciseCardHtml(n, o) {
       <div class="tools wide"><button class="btn sec" data-restore="${n.id}">Ripristina</button><button class="btn ter danger" data-purge="${n.id}">Elimina</button></div></div>`;
   }
   let ans;
-  if (ui.answering === n.id) {
-    ans = `<div class="ans">${exAnswerBox(`data-answer="${n.id}"`, n.answer || "", ui.ansCode)}
-      <div class="edit-act">${codeToggle("data-ans-code", ui.ansCode)}<span class="spacer"></span><button class="btn ter" data-cancel>Cancel</button><button class="btn primary" data-save-answer="${n.id}">Save answer</button></div>
-      <div class="hint">${ui.ansCode ? "⌘ Enter to save · Enter for a new line" : "Enter to save · Shift+Enter for a new line"}</div></div>`;
-  } else ans = exAnswerHtml(n);
+  if (ui.answering === n.id) ans = answeringHtml(n, "Your answer…", ui.ansCode);
+  else ans = exAnswerHtml(n);
   const tools = `<div class="tools"><button title="Edit the answer" data-answer-btn="${n.id}">✍🏻</button>${o.goto ? `<button title="Open the journal page" data-goto="${n.id}">📖</button>` : ""}</div>`;
   return `<div class="card ex ${sel}" data-card="${n.id}">${ic}<div class="body">${title}${ans}<div class="when">${fmtTime(n.createdAt)}${n.updatedAt !== n.createdAt ? " · edited" : ""}</div></div>${tools}<button class="trash-btn" data-trash="${n.id}" title="Move to trash">🗑</button></div>`;
 }
@@ -886,7 +939,7 @@ function cardHtml(n, o = {}) {
   const ic = `<div class="ic">${isQ ? "❓" : "📝"}</div>`;
   const sel = ui.selected === n.id ? "selected" : "";
   if (o.trash) {
-    return `<div class="card trash-card ${isQ ? "q" : ""} ${sel}" data-card="${n.id}">${ic}<div class="body">${isQ ? `<div class="qtext">${richText(n.text, n)}</div>` : `<div class="txt">${richText(n.text, n)}</div>`}${isQ && n.answer ? `<div class="ans"><div class="atext">${linkify(n.answer)}</div></div>` : ""}
+    return `<div class="card trash-card ${isQ ? "q" : ""} ${sel}" data-card="${n.id}">${ic}<div class="body">${isQ ? `<div class="qtext">${richText(n.text, n)}</div>` : `<div class="txt">${richText(n.text, n)}</div>`}${isQ && n.answer ? `<div class="ans"><div class="atext">${ansHtml(n)}</div></div>` : ""}
       <div class="when">written ${relDay(n.date).toLowerCase()} · deleted at ${fmtTime(n.deletedAt)}</div></div>
       <div class="tools wide"><button class="btn sec" data-restore="${n.id}">Ripristina</button><button class="btn ter danger" data-purge="${n.id}">Elimina</button></div></div>`;
   }
@@ -897,10 +950,8 @@ function cardHtml(n, o = {}) {
       <div class="hint">${EDIT_HINT}</div></div></div></div>`;
   }
   let ans = "";
-  if (isQ && ui.answering === n.id) {
-    ans = `<div class="ans"><textarea data-answer="${n.id}" placeholder="Write the answer…">${esc(n.answer || "")}</textarea>
-      <div class="edit-act"><button class="btn ter" data-cancel>Cancel</button><button class="btn primary" data-save-answer="${n.id}">Save answer</button></div></div>`;
-  } else if (isQ && n.answer) ans = `<div class="ans"><div class="atext">${linkify(n.answer)}</div></div>`;
+  if (isQ && ui.answering === n.id) ans = answeringHtml(n, "Write the answer…", false);
+  else if (isQ && n.answer) ans = `<div class="ans"><div class="atext">${ansHtml(n)}</div></div>`;
   const tools = `<div class="tools"><button title="Edit" data-edit-btn="${n.id}">✍🏻</button>${isQ ? `<button title="Answer" data-answer-btn="${n.id}">❗️</button>` : ""}${o.goto ? `<button title="Open the journal page" data-goto="${n.id}">📖</button>` : ""}</div>`;
   return `<div class="card ${isQ ? "q" : ""} ${sel}" data-card="${n.id}">${ic}<div class="body">${isQ ? `<div class="qtext">${richText(n.text, n)}</div>` : `<div class="txt">${richText(n.text, n)}</div>`}${ans}<div class="when">${fmtTime(n.createdAt)}${n.updatedAt !== n.createdAt ? " · edited" : ""}</div></div>${tools}<button class="trash-btn" data-trash="${n.id}" title="Move to trash">🗑</button></div>`;
 }
@@ -1008,19 +1059,19 @@ function exerciseDraft(taskId) {
 function exerciseField(taskId) {
   const d = exerciseDraft(taskId), n = exerciseNote(taskId);
   const saved = n ? `<span class="ex-saved">saved ${fmtTime(n.updatedAt)}</span>` : "";
-  return `<div class="ex-field">${exAnswerBox(`id="exAns" data-ex="${taskId}"`, d.text, d.code)}
+  return `<div class="ex-field">${d.code ? "" : fmtBar("ex", true)}${ansField(`id="exAns" data-ex="${taskId}"`, d.text, d.code, "Your answer…")}
     <div class="ex-act">${codeToggle('id="exCode"', d.code)}${saved}<span class="spacer"></span><button class="btn sec" id="exSave">Save answer</button></div>
-    <div class="hint">${d.code ? "⌘ Enter to save · Enter for a new line" : "Enter to save · Shift+Enter for a new line"} · optional</div></div>`;
+    <div class="hint">Enter for a new line · ⌘ Enter to save · optional</div></div>`;
 }
 // Saves the answer as an "exercise" note. One note per exercise: saving again updates the same note.
 // It does NOT tick the task (decided with René): you can save a draft and tick it later.
 function saveExercise() {
   const ta = $("#exAns"); if (!ta) return;
-  const taskId = ta.dataset.ex, text = ta.value.replace(/\s+$/, ""), code = ta.classList.contains("code");
+  const taskId = ta.dataset.ex, text = ansValue(ta), code = ta.tagName === "TEXTAREA";
   if (!text.trim()) { toast("Write your answer first"); return; }
   let n = exerciseNote(taskId);
   if (n) {
-    if (n.answer === text && !!n.code === code) { toast("Nothing changed"); return; }
+    if (ansSame(n, ta)) { toast("Nothing changed"); return; }
     n.answer = text; n.code = code; n.answeredAt = n.updatedAt = nowIso(); log("edit-exercise", n.id);
   } else {
     const id = addNote("exercise", TASK[taskId].text); // the exercise text is copied, so the note still makes sense even if plan.js changes
@@ -1153,7 +1204,7 @@ function renderNotesLists() {
   const L = $("#left"), R = $("#right");
   document.querySelectorAll("[data-keep]").forEach(el => { ui.scroll[el.dataset.keep] = el.scrollTop; });
   const q = ui.nf.q.trim().toLowerCase();
-  const f = n => (!ui.nf.date || n.date === ui.nf.date) && (!q || (plain(n.text) + " " + (n.answer || "")).toLowerCase().includes(q));
+  const f = n => (!ui.nf.date || n.date === ui.nf.date) && (!q || (plain(n.text) + " " + ansPlain(n)).toLowerCase().includes(q));
   const sorted = liveNotes().filter(f).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   // Left column = notes + exercises. The small filter "All · Notes · Exercises" picks which ones
   const col = ui.nfCol || "all";
@@ -1186,7 +1237,7 @@ function renderTrashLists() {
   const L = $("#left"), R = $("#right");
   document.querySelectorAll("[data-keep]").forEach(el => { ui.scroll[el.dataset.keep] = el.scrollTop; });
   const q = ui.tf.q.trim().toLowerCase();
-  const f = n => (!ui.tf.date || delDate(n) === ui.tf.date) && (!q || (plain(n.text) + " " + (n.answer || "")).toLowerCase().includes(q));
+  const f = n => (!ui.tf.date || delDate(n) === ui.tf.date) && (!q || (plain(n.text) + " " + ansPlain(n)).toLowerCase().includes(q));
   const sorted = trashNotes().filter(f).sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
   const grouped = list => {
     if (!list.length) return `<p class="empty">${trashNotes().length ? "Nothing matches" : "The trash is empty"}</p>`;
@@ -1214,7 +1265,7 @@ function confirmPurge(n) {
   const m = $("#modal"), kind = { question: "questa domanda", exercise: "questa risposta all'esercizio" }[n.type] || "questa nota";
   m.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
     <h3>Sei sicuro che vuoi eliminare definitivamente ${kind}?</h3>
-    <div class="preview-card"><div class="preview" id="mPreview">${richText(n.text, n)}${n.type !== "note" && n.answer ? `<div class="p-ans ${n.code ? "code" : ""}">${linkify(n.answer)}</div>` : ""}</div></div>
+    <div class="preview-card"><div class="preview" id="mPreview">${richText(n.text, n)}${n.type !== "note" && n.answer ? `<div class="p-ans ${n.code ? "code" : ""}">${ansHtml(n)}</div>` : ""}</div></div>
     <div class="m-act"><button class="btn primary" id="mKeep">No, mantieni</button><button class="btn ter danger" id="mPurge">Elimina definitivamente</button></div></div>`;
   m.hidden = false;
   m.dataset.id = n.id;
@@ -1369,10 +1420,11 @@ document.addEventListener("mousedown", e => {
 /* ---------- chiudere il quaderno cliccando fuori ---------- */
 function hasUnsaved() {
   const he = document.querySelector("#homeEdit"); if (he && he.value.trim() !== ((D.home && D.home[ui.section]) ?? HOME[ui.section].def)) return true;
-  if (ui.composer && ui.composer.text.trim()) return true;
-  const ed = document.querySelector("[data-edit]"), ta = document.querySelector("[data-answer]");
+  if (ui.composer && (ui.composer.text.trim() || (ui.composer.answer || "").trim())) return true;
+  if (ui.answering && answerChanged()) return true;
+  const ed = document.querySelector("[data-edit]");
   if (ed && ui.editing && val(ed) !== editSource(noteById(ui.editing))) return true;
-  return !!(ta && ta.value.trim() && ta.value !== ta.defaultValue);
+  return false;
 }
 function closeBook() {
   if (!ui.open || ui.flipping) return;
@@ -1385,7 +1437,7 @@ function closeBook() {
 }
 document.addEventListener("mousedown", e => {
   if (!ui.open) return;
-  if (e.target.closest(".book, .cal, .toast, .modal-bg, .lightbox")) return;
+  if (e.target.closest(".book, .cal, .toast, .modal-bg, .lightbox, .float-hl")) return;
   closeBook();
 });
 
@@ -1486,11 +1538,12 @@ function openLightbox(src) { const lb = $("#lightbox"); lb.innerHTML = `<img src
 function closeLightbox() { const lb = $("#lightbox"); lb.hidden = true; lb.innerHTML = ""; }
 document.addEventListener("paste", e => {
   const t = e.target.closest ? e.target.closest(".editor") || e.target : e.target;
+  if (!isNoteEditor(t)) return;
+  // answers (and the composer's answer) take text only, no images
   const target = t.id === "cText" ? "composer" : (t.dataset && t.dataset.edit ? "edit" : null);
-  if (!target) return;
   const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
   e.preventDefault();
-  if (files.length) { attachImages(files, target); return; }
+  if (files.length) { if (target) attachImages(files, target); else toast("Images can't go in answers"); return; }
   const text = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
   // a URL pasted onto selected text makes that text a link
   const sel = getSelection(), url = text.trim();
@@ -1547,7 +1600,8 @@ document.addEventListener("click", e => {
   if (e.target.classList && e.target.classList.contains("thumb")) { if (e.target.src) openLightbox(e.target.src); e.stopPropagation(); return; }
   if (e.target.closest(".modal-bg")) { if (e.target.classList.contains("modal-bg")) closeModal(); return; }
   const card = e.target.closest("[data-card]");
-  if (card && !e.target.closest("button, textarea, a, .thumbs")) {
+  // (a drag that selected text is not a click on the card: it's for the highlight button)
+  if (card && !e.target.closest("button, textarea, a, .thumbs, .editor, .fmt-wrap") && getSelection().isCollapsed) {
     const id = card.dataset.card, on = ui.selected !== id;
     document.querySelectorAll(".card.selected").forEach(c => c.classList.remove("selected"));
     ui.selected = on ? id : null;
@@ -1580,16 +1634,16 @@ document.addEventListener("click", e => {
   if (ds.rmimg) { removeImage(ds.rmimg); return; }
   if (ds.editBtn) { ui.editing = ds.editBtn; ui.editText = null; ui.answering = null; rerenderKeep(); setTimeout(() => { const ed = $(`[data-edit="${ds.editBtn}"]`); if (ed) caretEnd(ed); }, 20); return; }
   if (ds.answerBtn) { startAnswering(ds.answerBtn); return; }
-  if (ds.ansCode !== undefined) { ui.ansCode = !ui.ansCode; setCodeLook(el, $(`[data-answer="${ui.answering}"]`), ui.ansCode); return; }
+  if (ds.ansCode !== undefined) {
+    const sel = `[data-answer="${ui.answering}"]`, r = codeSwitch(el, $(sel));
+    if (r) { ui.ansCode = r.on; ui.answerText = r.text; rerenderKeep(); focusSoon(sel); }
+    return;
+  }
   if (ds.cancel !== undefined && ui.editing) { cancelEditing(); return; }
+  if (ds.cancel !== undefined && ui.answering) { cancelAnswering(); return; }
   if (ds.cancel !== undefined) { cancelEditImages(); ui.editing = null; ui.answering = null; rerenderKeep(); return; }
   if (ds.saveEdit) { saveEditing(); rerenderKeep(); return; }
-  if (ds.saveAnswer && noteById(ds.saveAnswer)?.type === "exercise") { saveAnswering(); rerenderKeep(); return; }
-  if (ds.saveAnswer) {
-    const n = noteById(ds.saveAnswer), v = $(`[data-answer="${ds.saveAnswer}"]`).value.trim();
-    if (n) { n.answer = v; n.answeredAt = v ? nowIso() : null; n.updatedAt = nowIso(); log("answer", n.id); save(); }
-    ui.answering = null; rerenderKeep(); return;
-  }
+  if (ds.saveAnswer) { saveAnswering(true); rerenderKeep(); return; }
   if (ds.trash) {
     const n = noteById(ds.trash);
     if (n) { n.deletedAt = nowIso(); log("trash", n.id); save(); ui.selected = null; refreshLists(); toast({ question: "Domanda spostata nel cestino", exercise: "Esercizio spostato nel cestino" }[n.type] || "Nota spostata nel cestino"); }
@@ -1628,13 +1682,13 @@ document.addEventListener("click", e => {
     case "homeSave": { const v = $("#homeEdit").value.trim(); D.home = D.home || {}; D.home[ui.section] = v || HOME[ui.section].def; log("edit-home", ui.section); save(); ui.editingHome = null; render(); break; }
     case "exSave": saveExercise(); break;
     case "exCode": {
-      const ta = $("#exAns"), on = !ta.classList.contains("code");
-      ui.exDraft = { id: ta.dataset.ex, text: ta.value, code: on };
-      setCodeLook(el, ta, on); ta.focus(); break;
+      const f = $("#exAns"), r = codeSwitch(el, f);
+      if (r) { ui.exDraft = { id: f.dataset.ex, text: r.text, code: r.on }; render(); focusSoon("#exAns"); }
+      break;
     }
     case "allBtn": ui.allTasks = !ui.allTasks; ui.allAnim = ui.allTasks; render(); ui.allAnim = false; break;
     case "cCancel": cancelComposer(); break;
-    case "cAddAns": ui.composer.answer = ""; render(); setTimeout(() => { const a = $("#cAns"); if (a) a.focus(); }, 20); break;
+    case "cAddAns": ui.composer.answer = ""; render(); focusSoon("#cAns"); break;
     case "cSave": if (saveComposer()) render(); break;
     case "dayPrev":
     case "prevDay": {
@@ -1687,20 +1741,20 @@ document.addEventListener("click", e => {
 // Opens the answer box of a question or exercise card, with the cursor at the end
 function startAnswering(id) {
   const n = noteById(id); if (!n) return;
-  ui.answering = id; ui.editing = null; ui.ansCode = !!n.code;
+  ui.answering = id; ui.answerText = null; ui.editing = null; ui.ansCode = !!n.code;
   rerenderKeep(); focusSoon(`[data-answer="${id}"]`);
 }
-// Switches the "</> Code" look on or off without redrawing the page (so the text and cursor stay where they are)
-function setCodeLook(btn, ta, on) {
-  btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", on);
-  if (!ta) return;
-  ta.classList.toggle("code", on); ta.spellcheck = !on;
-  const hint = ta.parentElement.querySelector(".hint");
-  if (hint) hint.textContent = hint.textContent.replace(/^.*?(?= · optional|$)/, on ? "⌘ Enter to save · Enter for a new line" : "Enter to save · Shift+Enter for a new line");
+// "</> Code" on/off. The field is redrawn as a textarea (code) or as the formatting editor, so this returns the new text.
+// Turning Code on drops the formatting: if there is some, it asks "Sure? Click again" first (returns null).
+function codeSwitch(btn, f) {
+  if (!f) return null;
+  const on = f.tagName !== "TEXTAREA";
+  if (on && hasFmt(f) && askSure(btn)) return null;
+  return { on, text: on ? markersToRaw(serialize(f)) : rawToMarkers(f.value) };
 }
 function renderNotesHead() { if (ui.section === "notes") renderNotes($("#left"), $("#right")); }
 function rerenderKeep() { if (ui.section === "notes") renderNotesLists(); else render(); }
-function focusSoon(sel) { setTimeout(() => { const el = $(sel); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 20); }
+function focusSoon(sel) { setTimeout(() => { const el = $(sel); if (el) caretEnd(el); }, 20); }
 
 document.addEventListener("change", e => {
   const id = e.target.dataset && e.target.dataset.task;
@@ -1710,9 +1764,10 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("input", e => {
   if (isNoteEditor(e.target)) { resetSure(); fmtRefresh(); }
+  else if (e.target.id === "exAns" || (e.target.dataset && e.target.dataset.answer)) resetSure(); // code answers
   if (e.target.id === "cText" && ui.composer) ui.composer.text = val(e.target);
-  if (e.target.id === "cAns" && ui.composer) ui.composer.answer = e.target.value;
-  if (e.target.id === "exAns") ui.exDraft = { id: e.target.dataset.ex, text: e.target.value, code: e.target.classList.contains("code") };
+  if (e.target.id === "cAns" && ui.composer) ui.composer.answer = val(e.target);
+  if (e.target.id === "exAns") ui.exDraft = { id: e.target.dataset.ex, text: val(e.target), code: e.target.tagName === "TEXTAREA" };
   if (e.target.dataset && e.target.dataset.edit) ui.editText = val(e.target);
   if (e.target.id === "hQ") { ui.hq = e.target.value; const x = $("#hQClear"); if (x) x.hidden = !ui.hq; ui.hp = null; ui.histSpread = 0; fillHistory(); }
   if (e.target.id === "tfQ") { ui.tf.q = e.target.value; const x = $("#tfQClear"); if (x) x.hidden = !ui.tf.q; renderTrashLists(); }
@@ -1736,10 +1791,7 @@ document.addEventListener("keydown", e => {
   }
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     const t = e.target.closest ? (e.target.closest(".editor") || e.target) : e.target;
-    if (t.id === "exAns") { e.preventDefault(); saveExercise(); return; }
-    if (t.id === "cAns") { e.preventDefault(); $("#cSave").click(); }
-    else if (t.id === "homeEdit") { e.preventDefault(); $("#homeSave").click(); }
-    else if (t.dataset && t.dataset.answer) { e.preventDefault(); $(`[data-save-answer="${t.dataset.answer}"]`).click(); }
+    if (t.id === "homeEdit") { e.preventDefault(); $("#homeSave").click(); }
   }
   if (e.target.id === "tfDate" && e.key === "Enter") { const s2 = fromDmy(e.target.value); if (s2) { ui.tf.date = s2; renderTrash($("#left"), $("#right")); } else if (!e.target.value.trim()) { ui.tf.date = null; renderTrash($("#left"), $("#right")); } else toast("Use the format dd/mm/yyyy"); }
   if (e.key === "Escape" && !$("#lightbox").hidden) { closeLightbox(); return; }
@@ -1748,11 +1800,12 @@ document.addEventListener("keydown", e => {
   // Esc = cancel. cancelEditImages() also deletes images pasted during this edit, so they don't stay around unused
   // Notes and questions ask "Sure? Click again" first if there is unsaved text
   if (e.key === "Escape") {
+    const popW = document.querySelector(".fmt-wrap .pop:not([hidden])")?.closest(".fmt-wrap");
     if (calEl) closeCal();
-    else if (closePops()) { const w = $(".fmt-wrap"); if (w) fmtRestore(fmtEd(w)); }
+    else if (closePops()) { if (popW) fmtRestore(fmtEd(popW)); }
     else if (ui.composer) cancelComposer();
     else if (ui.editing) cancelEditing();
-    else if (ui.answering) { ui.answering = null; rerenderKeep(); }
+    else if (ui.answering) cancelAnswering();
   }
 });
 
@@ -1770,21 +1823,29 @@ function saveEditing() {
   } else cancelEditImages();
   ui.editing = null; ui.editText = null;
 }
-// Same idea for the answer under a question; an emptied answer keeps the old one
-function saveAnswering() {
-  const id = ui.answering, n = noteById(id), ta = $(`[data-answer="${id}"]`);
-  if (n && n.type === "exercise") {
-    // Code keeps its indentation at the start, so we only trim the end
-    const v = ta ? ta.value.replace(/\s+$/, "") : "";
-    if (v.trim() && (v !== (n.answer || "") || !!n.code !== !!ui.ansCode)) {
-      n.answer = v; n.code = !!ui.ansCode; n.answeredAt = n.updatedAt = nowIso(); log("edit-exercise", n.id); save();
-      if (ui.exDraft && ui.exDraft.id === n.taskId) ui.exDraft = null; // the task card will show the new answer
-    }
-    ui.answering = null; return;
+// Saves the answer of a question or exercise card. button = "Save answer" (on a question an emptied answer removes it);
+// otherwise (click outside) an emptied answer keeps the old one. Exercises always keep their old answer if emptied.
+function saveAnswering(button) {
+  const id = ui.answering, n = noteById(id), f = $(`[data-answer="${id}"]`);
+  ui.answering = null; ui.answerText = null;
+  if (!n || !f || ansSame(n, f)) return;
+  const v = ansValue(f), code = f.tagName === "TEXTAREA";
+  if (n.type === "exercise") {
+    if (!v.trim()) return;
+    n.answer = v; n.code = code; n.answeredAt = n.updatedAt = nowIso(); log("edit-exercise", n.id); save();
+    if (ui.exDraft && ui.exDraft.id === n.taskId) ui.exDraft = null; // the task card will show the new answer
+    return;
   }
-  const v = ta ? ta.value.trim() : "";
-  if (n && v && v !== (n.answer || "")) { n.answer = v; n.answeredAt = nowIso(); n.updatedAt = nowIso(); log("answer", n.id); save(); }
-  ui.answering = null;
+  if (!v && !button) return;
+  n.answer = v; n.answeredAt = v ? nowIso() : null; n.updatedAt = nowIso(); log("answer", n.id); save();
+}
+// Has the answer being edited changed? (also true after switching "</> Code")
+function answerChanged() { const n = noteById(ui.answering), f = $(`[data-answer="${ui.answering}"]`); return !!(n && f && !ansSame(n, f)); }
+// Cancel / Esc on an answer: asks "Sure? Click again" first if it changed
+function cancelAnswering() {
+  const f = $(`[data-answer="${ui.answering}"]`), b = f && f.closest(".ans").querySelector("[data-cancel]");
+  if (answerChanged() && askSure(b)) return;
+  ui.answering = null; ui.answerText = null; rerenderKeep();
 }
 
 // How many characters come before the point (node, offset) inside "root".
@@ -1845,6 +1906,74 @@ document.addEventListener("dblclick", e => {
   getSelection().removeAllRanges(); // a double-click also selects a word: we don't want that
   ui.editing = id; ui.editText = null; ui.answering = null; rerenderKeep();
   setTimeout(() => { const ed = $(`[data-edit="${id}"]`); if (!ed) return; chars == null ? caretEnd(ed) : caretAt(ed, chars); }, 20);
+});
+
+/* ---------- floating highlight button on saved cards (note formatting phase 3, PLAN.md §2) ----------
+   Drag-select text in a saved note, question or answer → "🖍 Highlight" appears above the selection.
+   If the selection is all highlighted already → "Remove highlight". Highlighting doesn't count as an edit (no "edited").
+   Not in the trash, not on the exercise text (it's fixed) and not on "</> Code" answers (no formatting there). */
+const HL_ZONES = ".card[data-card]:not(.trash-card) .txt, .card[data-card]:not(.trash-card):not(.ex) .qtext, .card[data-card]:not(.trash-card) .atext:not(.code)";
+let floatHl = null, hlRange = null;
+function hideFloatHl() { if (floatHl) floatHl.hidden = true; hlRange = null; }
+// The text pieces of the zone that the range touches. Whitespace-only pieces count only between two real ones
+// (so the spaces between a bold word and a link get highlighted too, without gaps).
+function hlTexts(zone, r) {
+  const out = [], tw = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
+  for (let t; (t = tw.nextNode());) if (r.intersectsNode(t) && !t.parentElement.closest(".thumbs, .th")) {
+    const a = t === r.startContainer ? r.startOffset : 0, b = t === r.endContainer ? r.endOffset : t.length;
+    if (b > a) out.push(t);
+  }
+  const real = t => !!t.nodeValue.trim();
+  while (out.length && !real(out[0])) out.shift();
+  while (out.length && !real(out[out.length - 1])) out.pop();
+  return out;
+}
+const inMark = t => !!t.parentElement.closest("mark");
+document.addEventListener("mouseup", e => {
+  if (e.target.closest(".float-hl")) return;
+  setTimeout(() => {
+    const s = getSelection();
+    if (e.detail > 1 || !s.rangeCount || s.isCollapsed) { hideFloatHl(); return; } // double-click = edit mode, not highlight
+    const r = s.getRangeAt(0), zone = elOf(r.commonAncestorContainer)?.closest(HL_ZONES);
+    const texts = zone ? hlTexts(zone, r) : [];
+    if (!texts.length) { hideFloatHl(); return; }
+    if (!floatHl) { floatHl = document.createElement("button"); floatHl.className = "float-hl"; document.body.appendChild(floatHl); }
+    hlRange = r.cloneRange();
+    floatHl.textContent = texts.filter(t => t.nodeValue.trim()).every(inMark) ? "Remove highlight" : "🖍 Highlight";
+    const rb = r.getBoundingClientRect();
+    floatHl.style.left = (rb.left + rb.width / 2) + "px"; floatHl.style.top = rb.top + "px";
+    floatHl.hidden = false;
+  }, 0);
+});
+// the button never takes the selection away; any other click, scroll or redraw hides it
+document.addEventListener("mousedown", e => { if (e.target.closest(".float-hl")) e.preventDefault(); else hideFloatHl(); }, true);
+document.addEventListener("scroll", hideFloatHl, true);
+document.addEventListener("click", e => {
+  if (!e.target.closest(".float-hl") || !hlRange) return;
+  const r = hlRange, zone = elOf(r.commonAncestorContainer)?.closest(HL_ZONES), card = zone && zone.closest("[data-card]");
+  const n = card && noteById(card.dataset.card); hideFloatHl();
+  if (!n || !zone.isConnected) return;
+  const field = zone.classList.contains("atext") ? "answer" : "text";
+  // The card is turned back into markers with serialize(). Safety check first: if this card doesn't give back exactly
+  // its saved text, we change nothing (better no highlight than a changed note).
+  const clean = el => { const c = el.cloneNode(true); c.querySelectorAll(".thumbs").forEach(x => x.remove()); return serialize(c); };
+  if (clean(zone) !== canon(n[field] || "")) { toast("Couldn't highlight here: double-click to edit instead"); return; }
+  const texts = hlTexts(zone, r);
+  if (texts.filter(t => t.nodeValue.trim()).every(inMark)) {
+    new Set(texts.filter(inMark).map(t => t.parentElement.closest("mark"))).forEach(m => m.replaceWith(...m.childNodes));
+  } else {
+    texts.filter(t => !inMark(t)).forEach(t => {
+      let x = t;
+      if (t === r.endContainer && r.endOffset < x.length) x.splitText(r.endOffset);
+      if (t === r.startContainer && r.startOffset > 0) x = x.splitText(r.startOffset);
+      const m = document.createElement("mark"); x.replaceWith(m); m.appendChild(x);
+    });
+    // marks side by side become one
+    zone.querySelectorAll("mark").forEach(m => { let nx; while ((nx = m.nextSibling) && nx.nodeName === "MARK") { m.append(...nx.childNodes); nx.remove(); } });
+  }
+  getSelection().removeAllRanges();
+  n[field] = clean(zone); log("highlight", n.id); save(); // updatedAt stays: not an "edit"
+  rerenderKeep();
 });
 
 // Click outside the card being edited = save.

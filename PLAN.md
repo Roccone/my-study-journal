@@ -103,8 +103,8 @@ One chat per phase (phases 0 and 1 can share one). Before publishing any phase: 
 0. ✅ **Mockup** (done 30 Nov 2026): toolbar, colours, highlight, floating highlight button, colour menu and link field approved; open questions answered (see §6). Also decided: whiter page and Patrick Hand font (see "App-wide style changes").
 1. ✅ **Style + format + rendering** (published 30 Nov 2026, PR #1; see "Phase 1 notes" below): first the app-wide style changes (page colour, Patrick Hand), checked on every section with screenshots. Then: markers ↔ HTML parser, cards/preview/History show formatting, search and exports strip markers. Tested with old notes and hand-written sample notes. No new editing features yet (no toolbar).
 2. ✅ **Toolbar in note/question editors** (published 30 Nov 2026, PR #2, see "Phase 2 notes"; new + edit): B/I/U, lists, `* ` and `1. ` shortcuts, link (button + paste on selection), colours, keyboard shortcuts, new Enter/save/Esc behaviour, updated hints.
-3. **Highlight:** ~~toolbar button + ⌘⇧H~~ (done in phase 2) + floating button on saved cards + "Remove highlight".
-4. **Answers:** question answers and exercise answers (Code off) move from `<textarea>` to the same editor; Code toggle rules.
+3. ✅ **Highlight** (built 1 Dec 2026 together with phase 4, after it; see "Phases 3–4 notes"): ~~toolbar button + ⌘⇧H~~ (done in phase 2) + floating button on saved cards + "Remove highlight".
+4. ✅ **Answers** (built 1 Dec 2026, before phase 3 at René's request; see "Phases 3–4 notes"): question answers and exercise answers (Code off) move from `<textarea>` to the same editor; Code toggle rules.
 
 ## 6. Risks and open questions
 
@@ -141,3 +141,27 @@ One chat per phase (phases 0 and 1 can share one). Before publishing any phase: 
 - **Click outside:** the existing capture-phase `mousedown` handler now also saves the composer; dragging a scrollbar doesn't count. The edit card and its toolbar live in `.edit-wrap`.
 - **Not changed:** answers (question answers, `#cAns`, exercise answers) keep their old keys until phase 4. Floating highlight button = phase 3.
 - **Tests:** headless Chrome driven over CDP with real key presses: lists by `- `/`*`+Tab/`1. `, Enter on empty bullet, ⌘B, ⌘⇧H toggle, colours (red → part blue → Default), link field, URL paste on selection, ⌘Enter, Esc "Sure?", click outside / on a tab saves, empty composer closes, old notes saved unchanged stay "not edited", Notes section editing. Not testable headless: Grammarly, and whether Brave lets the page take ⌘⇧H.
+
+## 9. Phases 3–4 notes (built 1 Dec 2026, branch `note-formatting-phase-4-3`)
+
+**Phase 4 — answers**
+- **Where:** the answer under a question (composer `#cAns` and card), the exercise answer on the ✏️ task card (`#exAns`) and on the exercise card. All are `.editor ans-ed` (contenteditable) built by `ansField()`; with "</> Code" on they stay a monospace `<textarea>`.
+- **Toolbar:** same `fmtBar()`, without 🖼 (`noImg`): answers take no images (a pasted image shows "Images can't go in answers"). On cards the toolbar sits inside `.ans`, right above the answer field; on the task card above `#exAns` (only with Code off). The composer keeps one toolbar for question + answer: it works on the last focused field (`ui.lastEd`, `fmtEd()`), and 🖼 is greyed while the answer has the focus.
+- **Toolbar ↔ editor:** `wrapOf(ed)` finds an editor's toolbar, `fmtEd(w)` a toolbar's editor (needed now that two toolbars can be on screen: exercise field + note composer). `isNoteEditor()` = any `.editor`.
+- **Keys (all answers, Code on or off):** Enter = new line, ⌘Enter / Save answer / click outside = save, Esc = cancel (asks "Sure? Click again" if changed, `cancelAnswering()`). The old "Enter saves" is gone everywhere.
+- **Storage:** answers with Code off are text with markers (like notes); Code answers stay raw text (`ansHtml()` = `linkify()` for them, `fmtHtml()` otherwise; `ansPlain()` for search). Old answers are read as markers, like old notes in phase 1.
+- **Code toggle (`codeSwitch()`):** the field is redrawn. On → formatting dropped by `markersToRaw()` (list lines keep `- ` / `1. `), after "Sure? Click again" on the Code button if there was any formatting. Off → `rawToMarkers()` escapes every marker character, so `2*3*4` stays as written.
+- **Saving:** `saveAnswering(button)`; unchanged answers (`ansSame()`, via `canon()`) don't get "edited". An emptied question answer is removed only with the Save answer button; click outside keeps the old one. Exercises always keep the old answer if emptied.
+
+**Phase 3 — floating highlight button**
+- One `.float-hl` button (fixed position, added to `<body>`), shown on mouseup after a drag-selection (`detail > 1` = double-click, ignored) inside one text zone of a live card: note/question text and non-code answers (`HL_ZONES`). Not in the trash, not on the exercise title, not on Code answers.
+- "Remove highlight" when every selected text piece is already inside a `<mark>`; it unwraps the whole marks touched.
+- The change is made on the card's own HTML (`<mark>` around each selected text piece, neighbours merged), then `serialize()` → saved in `n.text` or `n.answer`. **Safety check first:** if the card doesn't serialize back to exactly `canon()` of the saved text, nothing changes ("Couldn't highlight here: double-click to edit instead").
+- Doesn't touch `updatedAt` (no "edited"), logs `highlight`. A drag that selects text doesn't select the card.
+- Known limit: `==` can't open/close next to a space, so the space between two differently formatted pieces (e.g. after a bold word) stays unhighlighted: small gaps.
+
+**Sticky toolbar** (René, 1 Dec 2026): on a card being edited, an answer and the exercise field, `.fmt-wrap` is `position: sticky; top: 4px`, so it stays visible at the top of the list while scrolling a long text. It sticks only while its card/answer is on screen. The composer didn't need it (its editor scrolls inside, under the toolbar).
+
+**Fix to phase 2:** ⌘B/I/U and ⌘⇧H now use the live cursor (`fmtExec(…, here = true)`). Before, they restored the last remembered selection, which with fast typing could still be before a just-typed Enter, so the bold text landed on the line above.
+
+**Tests** (1 Dec 2026, in the app's built-in browser with real key and mouse events where they matter; headless Chrome over CDP was not available this time): rendering of old/new answers (bold, list, code), answer edit with ⌘B, `*`+Space list, ⌘Enter, Esc "Sure?", unchanged save not "edited", Code on with formatting ("Sure?" → plain text, saved `code: true`), Code off on `2*3*4` (stays literal), composer question + answer with ⌘B and 🖼 greyed, exercise field on the task card (toolbar, Code off, bold), floating highlight by mouse drag (shows, saves `==…==`, no "edited") and "Remove highlight", highlight across bold + link + list, no button on exercise title / Code answer / trash, search inside formatted answers, trash card and delete preview. Not tested: Grammarly, real Brave.

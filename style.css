@@ -553,3 +553,22 @@ textarea.code{background:#fbf9f4}
 /* highlight inside the editor (a background span, so the browser can split and remove it) */
 .editor span[style*="background"]{border-radius:3px;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .editor a{color:#4275af;text-decoration:underline;text-underline-offset:2px}
+/* answers with formatting (note formatting phase 4) */
+.card .atext ul,.card .atext ol{margin:4px 0;padding-left:22px;white-space:normal}
+.card .atext mark{background:#f8eba0;color:inherit;border-radius:3px;padding:0 2px}
+.card .ans .editor,.ex-field .editor{min-height:84px;font-size:14px;padding:8px 10px}
+.card .ans .fmt-wrap,.ex-field .fmt-wrap{margin-bottom:6px}
+.composer .qa #cAns{flex:0 1 auto;min-height:90px}
+.fb:disabled{opacity:.35;cursor:default}
+.fb:disabled:hover{background:transparent}
+.code-tg.sure{color:#c94448}
+/* floating highlight button on saved cards (phase 3) */
+.float-hl{position:fixed;z-index:60;transform:translate(-50%,-100%);margin-top:-8px;background:var(--violet-dark);color:#fff;border:0;border-radius:8px;
+  font:800 12px/1 system-ui,sans-serif;padding:7px 10px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.25);cursor:pointer;animation:flpop .14s ease}
+@keyframes flpop{from{opacity:0;transform:translate(-50%,-85%)}to{opacity:1;transform:translate(-50%,-100%)}}
+.float-hl::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--violet-dark)}
+.float-hl:hover{background:var(--ink)}
+.float-hl:hover::after{border-top-color:var(--ink)}
+.float-hl[hidden]{display:none}
+/* the toolbar stays at the top of the list while scrolling through a long note or answer being edited */
+.edit-wrap .fmt-wrap,.card .ans .fmt-wrap,.ex-field .fmt-wrap{position:sticky;top:4px;z-index:25}
