@@ -181,6 +181,7 @@ Mockups approved by René on 4 Dec 2026: `mockups/diary-entries.html`, `mockups/
 **Lists: one sub-level**
 - Stored as list lines indented by spaces (serialize writes 3): `1. a` / `   1. b`. `fmtHtml()` nests a sub-list inside the item above; an indented line with no list above is a normal item.
 - Editor: Tab in a list item = sub-level (only one level, only if there is an item above), Shift+Tab or Enter on an empty sub-item = back. `serialize()` reads both nesting forms (list inside `<li>`, and Chrome's `indent`, list right inside the list).
+- Fix (4 Dec 2026, René): on a sub-item the • / 1. buttons are handled by `listCmd()` (other type = the whole sub-list switches, same type = back to the main level), because Chrome's own command nested a numbered list inside a bullet ("• 1."). The toolbar lights only the list the cursor is directly in. An item holding only a list is saved without an empty bullet. Sub-list bullets are filled (disc), not circles.
 
 **Code pieces**
 - Stored like Markdown: `` `inline` `` and lines between two ```` ``` ```` lines (a block). Inside code nothing is a marker; `serialize()` escapes a typed backtick in normal text (`` \` ``).
