@@ -57,7 +57,7 @@ A digital bullet journal to follow René's vibe-coding study plan day by day (Re
 - **Answers** (phase 4): question and exercise answers use the same editor and keys, with a toolbar without 🖼 (no images in answers). With "</> Code" on the answer stays plain monospace text; turning Code on drops the formatting after "Sure? Click again". See `PLAN.md` §9.
 - **Floating highlight** (phase 3): drag-select text on a saved note, question or answer → "🖍 Highlight" (or "Remove highlight") above the selection. Not an edit (no "edited"). Not in the trash, the exercise title or Code answers.
 
-### Diary entries, sub-lists, code pieces (built 4 Dec 2026, see `PLAN.md` §10)
+### Diary entries, sub-lists, code pieces (published 4 Dec 2026, PR #5, see `PLAN.md` §10)
 
 - **📓 Diary tasks** (`R` tasks starting with "Diario:") have a writing field like exercises, with guiding sub-questions (` > ` in `plan.js`). **Save entry** = draft, task stays open; **Save and ✓ Done** = save + tick, also with an empty entry (writing is optional). Saved as a `diary` note, card like the exercise card. 🔀 icon for "Commit e push": later.
 - **No checkbox on the current task card** (it has ✓ Done).
@@ -85,7 +85,7 @@ Working and published (21 Nov 2026), in daily use by René. Note fixes and exerc
 
 ## Next step
 
-Diary entries, sub-lists and code pieces are built and tested on branch `diary-code-lists` (4 Dec 2026), not published: René exports a backup and checks, then PR to `main`. Grammarly fix published (PR #4). Still to check: whether ⌘⇧H reaches the page. Then pick the next feature from "Pending ideas" (or the "later" list in `PLAN.md` §2).
+Diary entries, sub-lists and code pieces published on 4 Dec 2026 (PR #5, after René's backup); René tries them in daily use. Later from that work: 🔀 icon for "Commit e push" tasks, highlight the search word inside an opened code block. Grammarly fix published (PR #4). Still to check: whether ⌘⇧H reaches the page. Then pick the next feature from "Pending ideas" (or the "later" list in `PLAN.md` §2).
 
 ## Notes on sources
 
@@ -112,4 +112,4 @@ Diary entries, sub-lists and code pieces are built and tested on branch `diary-c
 - 30 Nov 2026 — Phase 1 published (PR #1): style changes + markers parser and rendering.
 - 30 Nov 2026 — Phase 2 published (PR #2): toolbar, shortcuts, link field, colours, highlight, new Enter/save/Esc keys.
 - 1 Dec 2026 — Phases 4 (formatted answers) and 3 (floating highlight button) published (PR #3), with sticky toolbar and a fix for ⌘B right after Enter.
-- 4 Dec 2026 — Mockups approved and built (branch `diary-code-lists`): 📓 diary entries with clearer prompts, no checkbox on the current task, one list sub-level, inline code and collapsible code blocks.
+- 4 Dec 2026 — Published (PR #5): 📓 diary entries with clearer prompts, no checkbox on the current task, one list sub-level, inline code and collapsible code blocks.

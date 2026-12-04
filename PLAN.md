@@ -166,7 +166,7 @@ One chat per phase (phases 0 and 1 can share one). Before publishing any phase: 
 
 **Tests** (1 Dec 2026, in the app's built-in browser with real key and mouse events where they matter; headless Chrome over CDP was not available this time): rendering of old/new answers (bold, list, code), answer edit with ⌘B, `*`+Space list, ⌘Enter, Esc "Sure?", unchanged save not "edited", Code on with formatting ("Sure?" → plain text, saved `code: true`), Code off on `2*3*4` (stays literal), composer question + answer with ⌘B and 🖼 greyed, exercise field on the task card (toolbar, Code off, bold), floating highlight by mouse drag (shows, saves `==…==`, no "edited") and "Remove highlight", highlight across bold + link + list, no button on exercise title / Code answer / trash, search inside formatted answers, trash card and delete preview. Not tested: Grammarly, real Brave.
 
-## 10. Diary entries, sub-lists and code pieces (built 4 Dec 2026, not published yet)
+## 10. Diary entries, sub-lists and code pieces (published 4 Dec 2026, PR #5)
 
 Mockups approved by René on 4 Dec 2026: `mockups/diary-entries.html`, `mockups/code-pieces.html`.
 
