@@ -21,8 +21,8 @@ A digital bullet journal to follow René's vibe-coding study plan day by day (Re
 | `app.js` | All the logic (a single IIFE) |
 | `plan.js` | The day-by-day plan: `window.PLAN` → blocks → steps (scaglioni) → days → tasks, prefixed `L` lesson, `P` project, `E` exercise without AI, `C` check with Claude, `R` journal. Source links go after the text with `\|url` (more than one allowed), shown as badges "Odin ↗", "MDN ↗"… |
 | `manifest.json`, `icon-*.png`, `icon.svg` | Web app and icon |
-| `PLAN.md` | Plan of the feature in progress (now: note formatting) |
-| `mockups/` | Static design mockups approved before building (`note-formatting.html`: phase 0 of note formatting) |
+| `PLAN.md` | Plan of the feature in progress (note formatting; §10 diary entries, sub-lists, code pieces) |
+| `mockups/` | Static design mockups approved before building (`note-formatting.html`, `diary-entries.html`, `code-pieces.html`) |
 
 ## Data
 
@@ -49,13 +49,20 @@ A digital bullet journal to follow René's vibe-coding study plan day by day (Re
 
 ### Note formatting (phases 1–2, 30 Nov 2026; 3–4, 1 Dec 2026)
 
-- Notes are stored as text with markers (`**` `*` `++` `==` `{red}…{/}` `[text](url)` `- ` `1. `), see `PLAN.md` §4. One parser block in `app.js`.
+- Notes are stored as text with markers (`**` `*` `++` `==` `{red}…{/}` `[text](url)` `- ` `1. `, indented list lines = sub-level, `` `code` ``, ```` ``` ```` blocks), see `PLAN.md` §4 and §10. One parser block in `app.js`.
 - **Toolbar** (phase 2) above the composer and above a card in edit mode (`.edit-wrap` = toolbar + card; clicks inside it are not "outside"). On cards and the exercise field it is sticky: it stays at the top of the list while scrolling a long note or answer (1 Dec 2026): B · I · U | • · 1. | 🔗 · A ▾ · 🖍 | 🖼. ⌘B/I/U, ⌘⇧H highlight. `* ` / `- ` / `1. ` + Space (or Tab) at the start of a line starts a list; Enter on an empty bullet ends it. 🔗 opens an inline field (an empty field removes the link at the cursor); a URL pasted on selected text becomes a link.
 - In the editor colours are `<font color>` and highlight is a background span, so `execCommand("foreColor"/"hiliteColor")` can split and remove them; `serialize()` maps them back (only near-exact palette colours and yellowish backgrounds count).
 - New note: a click anywhere outside the composer saves it first (an empty one just closes), then the click goes on (tabs, navigation…).
 - **Clicks on extension popups don't count as "outside"** (1 Dec 2026, René): clicking a Grammarly suggestion used to save and close the card. Now clicks inside custom elements (Grammarly's `<grammarly-…>` popups; the app has none of its own) are ignored by the click-outside save and by "close the book" (`fromExtension()` in `app.js`).
 - **Answers** (phase 4): question and exercise answers use the same editor and keys, with a toolbar without 🖼 (no images in answers). With "</> Code" on the answer stays plain monospace text; turning Code on drops the formatting after "Sure? Click again". See `PLAN.md` §9.
 - **Floating highlight** (phase 3): drag-select text on a saved note, question or answer → "🖍 Highlight" (or "Remove highlight") above the selection. Not an edit (no "edited"). Not in the trash, the exercise title or Code answers.
+
+### Diary entries, sub-lists, code pieces (built 4 Dec 2026, see `PLAN.md` §10)
+
+- **📓 Diary tasks** (`R` tasks starting with "Diario:") have a writing field like exercises, with guiding sub-questions (` > ` in `plan.js`). **Save entry** = draft, task stays open; **Save and ✓ Done** = save + tick, also with an empty entry (writing is optional). Saved as a `diary` note, card like the exercise card. 🔀 icon for "Commit e push": later.
+- **No checkbox on the current task card** (it has ✓ Done).
+- **Lists:** one sub-level (Tab / Shift+Tab, Enter on an empty sub-item goes back).
+- **Code:** `</>` button / ⌘E (inline pill or block), `` `text` `` and ```` ``` ```` + Enter shortcuts. Blocks of 4+ lines collapsed on cards, click the bar to open (line numbers, Copy). The "</> Code" switch on exercise answers stays.
 
 ### Exercise answers (published 24 Nov 2026)
 
@@ -78,7 +85,7 @@ Working and published (21 Nov 2026), in daily use by René. Note fixes and exerc
 
 ## Next step
 
-Note formatting is done. Grammarly: clicking its suggestions no longer closes the card (fix on branch `fix/grammarly-click-outside`; tested with a simulated popup, René confirms in Brave). Still to check: whether ⌘⇧H reaches the page. Next feature: pick one from "Pending ideas" (or the "later" list in `PLAN.md` §2).
+Diary entries, sub-lists and code pieces are built and tested on branch `diary-code-lists` (4 Dec 2026), not published: René exports a backup and checks, then PR to `main`. Grammarly fix published (PR #4). Still to check: whether ⌘⇧H reaches the page. Then pick the next feature from "Pending ideas" (or the "later" list in `PLAN.md` §2).
 
 ## Notes on sources
 
@@ -105,3 +112,4 @@ Note formatting is done. Grammarly: clicking its suggestions no longer closes th
 - 30 Nov 2026 — Phase 1 published (PR #1): style changes + markers parser and rendering.
 - 30 Nov 2026 — Phase 2 published (PR #2): toolbar, shortcuts, link field, colours, highlight, new Enter/save/Esc keys.
 - 1 Dec 2026 — Phases 4 (formatted answers) and 3 (floating highlight button) published (PR #3), with sticky toolbar and a fix for ⌘B right after Enter.
+- 4 Dec 2026 — Mockups approved and built (branch `diary-code-lists`): 📓 diary entries with clearer prompts, no checkbox on the current task, one list sub-level, inline code and collapsible code blocks.

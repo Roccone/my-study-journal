@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup — Code pieces in notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ---- copied from the app's style.css (same variables and components) ---- */
+:root{
+  --paper:#fefdfa; --paper-2:#f6f1e6; --dot:#ddd4c2; --ink:#3e3550; --brown:#6d5a96; --brown-2:#8a77b0; --brown-soft:rgba(109,90,150,.12); --field:#d8cfe6; --field-focus:#b3a5cf; --violet-dark:#54447d; --muted:#8a7f74; --faint:#b9ae9f; --line:#e7dfcf;
+  --blue:#3a6ea5; --green:#4a8b5c;
+  --hand:"Patrick Hand","Bradley Hand",cursive;
+  --sans:"Nunito","Avenir Next",system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --hl:#f8eba0;
+  /* NEW: code colours (warm, like the existing Code answers) */
+  --code-bg:#f4efe6; --code-line:#e4dac8; --code-ink:#4a3f5c; --code-head:#ece4d6;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink);
+  background:linear-gradient(160deg,#6b4a33,#4e3424 55%,#3d2819) fixed;padding:28px 0 60px}
+button{font:inherit;color:inherit;cursor:pointer}
+.sheet{width:min(1040px,calc(100vw - 32px));margin:0 auto 22px;background:var(--paper);border-radius:12px;padding:28px 36px 30px;
+  background-image:radial-gradient(var(--dot) 1.1px, transparent 1.2px);background-size:20px 20px;background-position:10px 12px;
+  box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.h-title{font-family:var(--hand);font-size:32px;line-height:1.05;margin:0 0 6px;font-weight:400}
+h2{font-family:var(--hand);font-size:25px;margin:0 0 4px;font-weight:400;color:var(--violet-dark)}
+.lead{font-size:14px;color:var(--muted);margin:0 0 18px;max-width:800px;line-height:1.5}
+.lead b{color:var(--ink)}
+.cap{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:0 0 8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:34px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:24px}
+.spacer{flex:1}
+.note{font-family:var(--hand);font-size:16px;color:var(--brown-2);line-height:1.2;margin-top:10px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700}
+.btn.primary{background:var(--brown);color:#fff;border-color:var(--brown)}
+.btn.ter{border:0;background:transparent;padding:4px 6px;color:var(--muted);font-weight:700}
+
+/* toolbar (phase 2) */
+.fmt-bar{display:inline-flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px;box-shadow:0 3px 10px rgba(84,68,125,.10);margin-bottom:6px}
+.fmt-bar .sep{width:1px;height:18px;background:var(--line);margin:0 4px}
+.fb{border:0;background:transparent;border-radius:7px;min-width:28px;height:28px;padding:0 6px;display:inline-grid;place-items:center;font-size:13.5px;font-weight:800;color:var(--ink);position:relative}
+.fb.i{font-style:italic;font-family:Georgia,serif}
+.fb.u{text-decoration:underline;text-underline-offset:2px}
+.fb.code{font-family:var(--mono);font-size:12px;letter-spacing:-.04em}
+.fb.new{background:var(--brown-soft);color:var(--brown);box-shadow:0 0 0 2px var(--brown-2)}
+.tip{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font:600 11.5px var(--sans);
+  white-space:nowrap;border-radius:6px;padding:4px 8px;z-index:4}
+.tip::before{content:"";position:absolute;top:-4px;left:50%;margin-left:-4px;border:4px solid transparent;border-top:0;border-bottom-color:var(--ink)}
+
+.editor{min-height:110px;width:100%;border:1.5px solid var(--field-focus);border-radius:10px;padding:10px 12px;background:#fffef9;font-size:14px;line-height:1.55}
+.caret{display:inline-block;width:1.5px;height:15px;background:var(--ink);vertical-align:-3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hint{font-size:11px;color:var(--faint);margin-top:6px;line-height:1.5}
+.hint code{font-family:var(--mono);font-size:10.5px;background:var(--code-bg);border-radius:3px;padding:0 3px;color:var(--code-ink)}
+
+/* cards */
+.cards{display:flex;flex-direction:column;gap:8px}
+.card{display:grid;grid-template-columns:30px 1fr;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.card .ic{font-size:18px;line-height:1.3}
+.card .body{font-size:14px;line-height:1.5;min-width:0}
+.card .qtext{font-weight:600;color:var(--violet-dark)}
+.card .ans{margin-top:8px}
+.card .ans::before{content:"";display:block;width:56px;border-top:1.5px solid var(--line);margin-bottom:8px}
+.card .when{font-size:11px;color:var(--faint);margin-top:4px}
+mark{background:var(--hl);border-radius:3px;padding:0 1px}
+
+/* =================== NEW: inline code =================== */
+.ic-code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--code-line);
+  border-radius:5px;padding:0 4px;white-space:pre-wrap;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.qtext .ic-code{font-weight:600}
+
+/* =================== NEW: code block =================== */
+.cblock{margin:6px 0;border:1px solid var(--code-line);border-radius:8px;background:var(--code-bg);overflow:hidden;font-weight:400}
+.cb-head{display:flex;align-items:center;gap:8px;width:100%;border:0;background:var(--code-head);padding:4px 10px;text-align:left;
+  font:700 11.5px var(--sans);color:#8a6f52}
+.cb-head:hover{background:#e4d9c6;color:var(--ink)}
+.cb-head .arr{display:inline-block;width:10px;transition:transform .2s;font-size:10px}
+.cblock.open .cb-head .arr{transform:rotate(90deg)}
+.cb-head .tag{font-family:var(--mono);font-size:11px}
+.cb-head .copy{margin-left:auto;font-weight:700;color:#a58c70;border:1px solid var(--code-line);border-radius:5px;padding:0 6px;background:#fff}
+.cb-body{margin:0;padding:8px 12px;font:12.5px/1.55 var(--mono);color:var(--code-ink);white-space:pre;overflow-x:auto;tab-size:2}
+.cblock.closed .cb-body{max-height:calc(1.55em * 2 + 16px);overflow:hidden;position:relative;
+  -webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+.cblock.short .cb-head{display:none}
+.ln{color:#c4b59f;user-select:none;display:inline-block;width:2ch;text-align:right;margin-right:12px}
+.cb-body .k{color:#9559b8}.cb-body .s{color:#507e41}.cb-body .c{color:#a99a86;font-style:italic}
+
+/* editor version */
+.editor .cblock{border-style:dashed}
+.editor .cb-body{white-space:pre}
+.ed-lab{display:block;font:800 10px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:#a58c70;padding:4px 10px 0}
+
+.flow{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px}
+.flow .arrow{font-family:var(--hand);font-size:22px;color:var(--brown-2)}
+.keys{font-size:13.5px;line-height:1.7}
+.keys b{color:var(--violet-dark)}
+.keys kbd{font:700 11.5px var(--mono);background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px}
+.q-box{border:1.5px dashed var(--brown-2);border-radius:12px;padding:12px 16px;background:#faf8fe;font-size:14px;line-height:1.55}
+.q-box b{color:var(--violet-dark)}
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <h1 class="h-title">&lt;/&gt; Code pieces in notes — mockup</h1>
+  <p class="lead">Two kinds of code inside <b>any</b> note, question or answer: <b>inline code</b> for a word or a short piece inside a sentence,
+    and a <b>code block</b> for code on more lines. Blocks are <b>collapsed</b> on the cards: click the bar to open, click again to close.
+    Short blocks (up to 3 lines) are always open, no bar.</p>
+
+  <div class="grid2">
+    <div>
+      <p class="cap">Writing — one new toolbar button</p>
+      <div style="position:relative">
+        <div class="fmt-bar"><button class="fb">B</button><button class="fb i">I</button><button class="fb u">U</button><span class="sep"></span><button class="fb">•</button><button class="fb">1.</button><span class="sep"></span>
+          <button class="fb code new">&lt;/&gt;<span class="tip">Code · ⌘E</span></button><span class="sep"></span>
+          <button class="fb">🔗</button><button class="fb">A▾</button><button class="fb">🖍</button><span class="sep"></span><button class="fb">🖼</button></div>
+      </div>
+      <div class="editor" style="margin-top:22px">
+        Con <span class="ic-code">map</span> trasformo ogni elemento dell'array e ottengo un array nuovo, l'originale non cambia:
+        <div class="cblock open"><span class="ed-lab">code</span><pre class="cb-body"><span class="k">const</span> kanji = [<span class="s">"日"</span>, <span class="s">"月"</span>, <span class="s">"火"</span>];
+<span class="k">const</span> cards = kanji.map(k =&gt; {
+  <span class="k">return</span> { char: k, seen: <span class="k">false</span> };
+});<span class="caret"></span></pre></div>
+      </div>
+      <div class="hint">Select words in a line + <code>&lt;/&gt;</code> → inline code · select more lines (or nothing) + <code>&lt;/&gt;</code> → code block<br>
+        Typing: <code>`text`</code> → inline code · <code>```</code> + Enter → code block · inside a block Enter = new line, Tab = indent, Enter on two empty lines (or ↓ at the end) = leave the block</div>
+    </div>
+
+    <div>
+      <p class="cap">Saved card — block collapsed (default)</p>
+      <div class="cards">
+        <div class="card"><div class="ic">📝</div><div class="body">
+          Con <span class="ic-code">map</span> trasformo ogni elemento dell'array e ottengo un array nuovo, l'originale non cambia:
+          <div class="cblock closed"><button class="cb-head"><span class="arr">▶</span><span class="tag">&lt;/&gt;</span> code · 14 lines</button>
+<pre class="cb-body"><span class="k">const</span> kanji = [<span class="s">"日"</span>, <span class="s">"月"</span>, <span class="s">"火"</span>, <span class="s">"水"</span>];
+<span class="k">const</span> cards = kanji.map(k =&gt; {
+  <span class="k">return</span> { char: k, seen: <span class="k">false</span> };</pre></div>
+          Ricordarsi il <span class="ic-code">return</span>!
+          <div class="when">4 Dec · 16:10</div></div></div>
+      </div>
+      <p class="note">Two faded lines as a preview, so you remember which code it is without opening it.</p>
+
+      <p class="cap" style="margin-top:20px">Same card — after a click on the bar</p>
+      <div class="cards">
+        <div class="card"><div class="ic">📝</div><div class="body">
+          Con <span class="ic-code">map</span> trasformo ogni elemento dell'array e ottengo un array nuovo, l'originale non cambia:
+          <div class="cblock open"><button class="cb-head"><span class="arr">▶</span><span class="tag">&lt;/&gt;</span> code · 14 lines<span class="copy">Copy</span></button>
+<pre class="cb-body"><span class="ln">1</span><span class="k">const</span> kanji = [<span class="s">"日"</span>, <span class="s">"月"</span>, <span class="s">"火"</span>, <span class="s">"水"</span>];
+<span class="ln">2</span><span class="k">const</span> cards = kanji.map(k =&gt; {
+<span class="ln">3</span>  <span class="k">return</span> { char: k, seen: <span class="k">false</span> };
+<span class="ln">4</span>});
+<span class="ln">5</span>
+<span class="ln">6</span><span class="c">// l'originale non cambia</span>
+<span class="ln">7</span>console.log(kanji);
+<span class="ln">8</span>console.log(cards);
+<span class="ln">9</span>
+<span class="ln">10</span><span class="k">function</span> markSeen(card) {
+<span class="ln">11</span>  <span class="k">return</span> { ...card, seen: <span class="k">true</span> };
+<span class="ln">12</span>}
+<span class="ln">13</span>
+<span class="ln">14</span>console.log(cards.map(markSeen));</pre></div>
+          Ricordarsi il <span class="ic-code">return</span>!
+          <div class="when">4 Dec · 16:10</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet">
+  <h2>Everywhere a note shows up</h2>
+  <p class="lead">Same look in Daily tasks, the Notes section, History and Trash. A short block (≤ 3 lines) has no bar: it's already “thin”.</p>
+  <div class="grid3">
+    <div>
+      <p class="cap">Question with code in title and answer</p>
+      <div class="card"><div class="ic">❓</div><div class="body">
+        <div class="qtext">Perché <span class="ic-code">==</span> e <span class="ic-code">===</span> danno risultati diversi?</div>
+        <div class="ans"><span class="ic-code">==</span> converte i tipi prima di confrontare, <span class="ic-code">===</span> no:
+          <div class="cblock short open"><pre class="cb-body"><span class="s">"5"</span> == 5   <span class="c">// true</span>
+<span class="s">"5"</span> === 5  <span class="c">// false</span></pre></div>
+          Usare sempre <span class="ic-code">===</span>.</div>
+        <div class="when">3 Dec · 11:02</div></div></div>
+    </div>
+    <div>
+      <p class="cap">History · read-only, still opens</p>
+      <div class="card"><div class="ic">📝</div><div class="body">
+        Il mio primo <span class="ic-code">fetch</span>:
+        <div class="cblock closed"><button class="cb-head"><span class="arr">▶</span><span class="tag">&lt;/&gt;</span> code · 9 lines</button>
+<pre class="cb-body"><span class="k">const</span> res = <span class="k">await</span> fetch(url);
+<span class="k">const</span> data = <span class="k">await</span> res.json();</pre></div>
+        <div class="when">2 Dec · 18:30</div></div></div>
+    </div>
+    <div>
+      <p class="cap">Search: a match inside a block opens it</p>
+      <div class="card"><div class="ic">📝</div><div class="body">
+        Il mio primo <span class="ic-code">fetch</span>:
+        <div class="cblock open"><button class="cb-head"><span class="arr">▶</span><span class="tag">&lt;/&gt;</span> code · 9 lines<span class="copy">Copy</span></button>
+<pre class="cb-body"><span class="k">const</span> res = <span class="k">await</span> fetch(url);
+<span class="k">const</span> data = <span class="k">await</span> res.<mark>json</mark>();
+<span class="k">if</span> (!res.ok) <span class="k">throw</span> ...</pre></div>
+        <div class="when">2 Dec · 18:30</div></div></div>
+      <p class="note">Search “json” → the block is open with the word highlighted.</p>
+    </div>
+  </div>
+</div>
+
+<div class="sheet">
+  <h2>Rules</h2>
+  <div class="keys">
+    <b>Click on the bar</b> opens / closes the block. It does not select the card and is not an edit. Blocks start closed every time (not saved).<br>
+    <b>Double-click on the code</b> → edit mode, like the rest of the card, with the cursor in the code.<br>
+    <b>Copy</b> (only when open) copies the code without line numbers.<br>
+    <b>Inside code</b> no other formatting: bold, colours, links and highlight are off; the floating 🖍 doesn't appear on code.<br>
+    <b>Keys:</b> <kbd>⌘E</kbd> code (like Notion and Slack) · <kbd>Tab</kbd> inside a block = 2 spaces.<br>
+    <b>Saved as:</b> <span class="ic-code">`map`</span> for inline, and lines between <span class="ic-code">```</span> for a block (same as Markdown, GitHub, Claude). Old notes don't change.
+    Colours in the code are a light automatic highlight for JavaScript, HTML and CSS keywords, strings and comments.
+  </div>
+
+  <h2 style="margin-top:24px">To decide</h2>
+  <div class="q-box">
+    <b>1. Answers with “&lt;/&gt; Code” on</b> (a whole answer in monospace, from the exercise feature): keep that switch as it is, or turn it into
+    “the whole answer is one code block” (so it collapses too, and the switch can go away)?<br>
+    <b>2. Syntax colours</b> in blocks: yes (as shown), or plain monospace?<br>
+    <b>3. Line numbers</b> when open: yes or no?
+  </div>
+</div>
+
+</body>
+</html>

@@ -572,3 +572,41 @@ textarea.code{background:#fbf9f4}
 .float-hl[hidden]{display:none}
 /* the toolbar stays at the top of the list while scrolling through a long note or answer being edited */
 .edit-wrap .fmt-wrap,.card .ans .fmt-wrap,.ex-field .fmt-wrap{position:sticky;top:4px;z-index:25}
+
+/* ---------- Diary entries (📓 "Diario:" tasks, Dec 2026) ---------- */
+.dy-field{border-top:1px dashed var(--line);padding-top:12px}
+.dy-prompts{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:3px}
+.dy-prompts li{font-size:13px;color:#5b6d8a;display:flex;gap:6px}
+.dy-prompts li::before{content:"›";font-weight:800}
+.card.dy{border-left:4px solid #5b6d8a}
+.card.dy.selected{border-left-width:4px}
+.card.dy .body .qtext{color:#5b6d8a;font-family:var(--hand);font-weight:400;font-size:17px;line-height:1.2}
+.card.dy .ans::before{display:none}
+.card.dy .ans{margin-top:4px}
+
+/* ---------- Lists: one sub-level ---------- */
+.card li > ul,.card li > ol,.preview li > ul,.preview li > ol,.editor li > ul,.editor li > ol,
+.editor ul > ul,.editor ul > ol,.editor ol > ol,.editor ol > ul{margin:2px 0;padding-left:20px}
+
+/* ---------- Code pieces: `inline` and collapsible ``` blocks (Dec 2026) ---------- */
+:root{--code-bg:#f4efe6;--code-line:#e4dac8;--code-ink:#4a3f5c;--code-head:#ece4d6}
+.ic-code,.editor code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--code-line);
+  border-radius:5px;padding:0 4px;white-space:pre-wrap;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.qtext .ic-code{font-weight:600}
+.fb.code{font-family:var(--mono);font-size:12px;letter-spacing:-.04em}
+.cblock{margin:6px 0;border:1px solid var(--code-line);border-radius:8px;background:var(--code-bg);overflow:hidden;font-weight:400;white-space:normal}
+.cb-head{display:flex;align-items:center;gap:8px;width:100%;border:0;background:var(--code-head);padding:4px 10px;text-align:left;font:700 11.5px var(--sans);color:#8a6f52;cursor:pointer}
+.cb-head:hover{background:#e4d9c6;color:var(--ink)}
+.cb-head .arr{display:inline-block;width:10px;transition:transform .2s;font-size:10px}
+.cblock.open .cb-head .arr{transform:rotate(90deg)}
+.cb-head .tag{font-family:var(--mono);font-size:11px}
+.cb-copy{margin-left:auto;color:#a58c70;border:1px solid var(--code-line);border-radius:5px;padding:0 6px;background:#fff;display:none}
+.cblock.open .cb-copy{display:inline}
+.cb-copy:hover{color:var(--brown);border-color:var(--brown-2)}
+.cb-body{margin:0;padding:8px 12px;font:12.5px/1.55 var(--mono);color:var(--code-ink);white-space:pre;overflow-x:auto;tab-size:2}
+.cblock.closed .cb-body{max-height:calc(12.5px * 1.55 * 2 + 16px);overflow:hidden;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+.cblock.closed .ln{display:none}
+.ln{color:#c4b59f;user-select:none;-webkit-user-select:none;display:inline-block;min-width:2ch;text-align:right;margin-right:12px}
+.cb-body .k{color:#9559b8}.cb-body .s{color:#507e41}.cb-body .c{color:#a99a86;font-style:italic}.cb-body .t{color:#4275af}
+.editor pre.cb-ed{margin:6px 0;border:1px dashed var(--code-line);border-radius:8px;background:var(--code-bg);padding:8px 12px;
+  font:12.5px/1.55 var(--mono);color:var(--code-ink);white-space:pre-wrap;tab-size:2}

@@ -66,7 +66,9 @@ window.PLAN.forEach(b => b.steps.forEach(s => {
     arr.forEach((raw, ti) => {
       const id = `${s.n}-${di}-${ti}`;
       const [txt, ...links] = raw.slice(2).split("|");
-      TASK[id] = { id, type: raw[0], text: txt.trim(), links: links.map(x => x.trim()).filter(Boolean), day, order: order++ };
+      // diary tasks: "Diario: question > sub-question > sub-question" (the sub-questions guide the entry)
+      const [text, ...prompts] = txt.split(" > ").map(x => x.trim());
+      TASK[id] = { id, type: raw[0], text, prompts, links: links.map(x => x.trim()).filter(Boolean), day, order: order++ };
       day.tasks.push(id);
     });
     s.dayIdx.push(day.g); DAYS.push(day);
@@ -75,6 +77,8 @@ window.PLAN.forEach(b => b.steps.forEach(s => {
 const BADGES = { A: "🌐 Web builder", B: "⚡ JavaScript ninja", C: "⚛️ React crafter", D: "🗄️ Data keeper", F: "🏯 Kanji app" };
 
 const isDone = id => !!D.done[id];
+// A diary task (📓 "Diario: …"): it gets a writing field, like exercises. Other R tasks (commit and push…) don't.
+const isDiary = id => !!TASK[id] && TASK[id].type === "R" && /^Diario:/i.test(TASK[id].text);
 const entryDates = () => Object.keys(D.entries).sort();
 const stepTasks = s => s.dayIdx.flatMap(g => DAYS[g].tasks);
 const stepComplete = s => stepTasks(s).every(isDone);
@@ -219,7 +223,7 @@ const ui = {
   open: false, section: null, view: { kind: "date", date: today() },
   composer: null, todayTag: "all", allTasks: false, editing: null, answering: null,
   page: { plan: "home", today: "home", notes: "home", history: "home" }, hq: "", hp: null, histSpread: 0, cameFrom: {}, editingHome: null, planSpread: 0, pp: null, pendingBlock: null,
-  planOpen: new Set(), planScrolled: false, lastCurrent: null, allAnim: false, selected: null, editText: null, editImages: [], imgTarget: null, lastRange: null, tf: { date: null, q: "" }, nf: { date: null, q: "" }, nfCol: "all", exDraft: null, ansCode: false, scroll: {}, lastSection: null, flipping: false
+  planOpen: new Set(), planScrolled: false, lastCurrent: null, allAnim: false, selected: null, editText: null, editImages: [], imgTarget: null, lastRange: null, tf: { date: null, q: "" }, nf: { date: null, q: "" }, nfCol: "all", exDraft: null, ansCode: false, cbOpen: new Set(), scroll: {}, lastSection: null, flipping: false
 };
 const ORDER = { plan: 0, today: 1, notes: 2, history: 3, trash: 4 };
 
@@ -378,7 +382,7 @@ function histSessions(all) {
     const shown = q ? ids.filter(id => TASK[id].text.toLowerCase().includes(q)) : ids;
     const notes = liveNotes().filter(n => n.date === date);
     return { date, ids, shown, pts: ids.reduce((a, id) => a + pts(id), 0), first: D.done[ids[0]].at, last: D.done[ids[ids.length - 1]].at,
-      nn: notes.filter(n => n.type === "note").length, nq: notes.filter(n => n.type === "question").length, ne: notes.filter(n => n.type === "exercise").length };
+      nn: notes.filter(n => n.type === "note").length, nq: notes.filter(n => n.type === "question").length, ne: notes.filter(n => n.type === "exercise").length, nd: notes.filter(n => n.type === "diary").length };
   }).filter(sx => sx.shown.length);
 }
 function histHead(sx, cont) {
@@ -414,7 +418,7 @@ function histPaginate(body) {
     put(`<div class="hs-start"></div>` + histHead(sx));
     dateSpread[sx.date] = Math.floor((pages.length - 1) / 2);
     sx.shown.forEach(id => put(histRow(id), sx));
-    const extra = [sx.nn ? `${sx.nn} ${sx.nn === 1 ? "note" : "notes"}` : "", sx.nq ? `${sx.nq} ${sx.nq === 1 ? "question" : "questions"}` : "", sx.ne ? `${sx.ne} ${sx.ne === 1 ? "exercise answer" : "exercise answers"}` : ""].filter(Boolean).join(" · ");
+    const extra = [sx.nn ? `${sx.nn} ${sx.nn === 1 ? "note" : "notes"}` : "", sx.nq ? `${sx.nq} ${sx.nq === 1 ? "question" : "questions"}` : "", sx.ne ? `${sx.ne} ${sx.ne === 1 ? "exercise answer" : "exercise answers"}` : "", sx.nd ? `${sx.nd} ${sx.nd === 1 ? "diary entry" : "diary entries"}` : ""].filter(Boolean).join(" · ");
     put(`<div class="hs-foot">${extra ? "+ " + extra : ""}</div>`);
   });
   if (list.length) put(`<p class="hs-end">— the first page of your journal —</p>`);
@@ -448,7 +452,7 @@ function histFlipTo(target) {
 
 /* --- Today --- */
 // The 3 kinds of notes, in the order they appear in the filter rows
-const NOTE_TYPES = ["note", "question", "exercise"];
+const NOTE_TYPES = ["note", "question", "exercise", "diary"];
 // Which kinds are present in a list of notes (e.g. ["note", "exercise"])
 function typesIn(list) { return NOTE_TYPES.filter(t => list.some(x => x.type === t)); }
 function notesPanel(date) {
@@ -474,7 +478,7 @@ function notesPanel(date) {
   // (e.g. its last note went to the trash), we go back to "all" so the list never looks empty by mistake
   if (!many || !present.includes(ui.todayTag)) ui.todayTag = "all";
   const tag = ui.todayTag;
-  const labels = { all: "All notes", note: "Notes", question: "Questions", exercise: "Exercises" };
+  const labels = { all: "All notes", note: "Notes", question: "Questions", exercise: "Exercises", diary: "Diary" };
   const tags = many
     ? ["all", ...present].map(t => `<button class="ftag ${tag === t ? "on" : ""}" data-tag="${t}">${labels[t]}</button>`).join("")
     // Only one type (or none): "All notes" is shown but disabled — same look as the normal state, just not clickable
@@ -486,15 +490,16 @@ function notesPanel(date) {
 }
 /* ---------- note formatting: text with markers <-> HTML (see PLAN.md §4) ----------
    Notes are saved as plain text with small markers, so old notes, search and backups keep working:
-   **bold**  *italic*  ++underline++  ==highlight==  {red}colour{/}  [text](https://…)
-   lines starting with "- " / "1. " are lists, [[img:id]] is an image. A "\" before a marker
+   **bold**  *italic*  ++underline++  ==highlight==  {red}colour{/}  [text](https://…)  `inline code`
+   lines starting with "- " / "1. " are lists (indented by spaces = sub-level), [[img:id]] is an image,
+   lines between two ``` lines are a code block. A "\" before a marker
    character means "just the character" (serialize() adds it when René types those characters).
    One parser for every place: fmtHtml() → cards, preview, editor; plain() → search. */
 const IMG_RE = /(\[\[img:[a-z0-9]+\]\])/i, IMG_ONE = /^\[\[img:([a-z0-9]+)\]\]$/i;
 const imgIds = t => [...String(t || "").matchAll(/\[\[img:([a-z0-9]+)\]\]/gi)].map(m => m[1]);
 const tightImgs = t => String(t || "").replace(/\n+(\[\[img:[a-z0-9]+\]\])/gi, "\n$1").replace(/(\[\[img:[a-z0-9]+\]\])\n+/gi, "$1\n");
 const FCOLORS = { red: "#c94448", ochre: "#987804", green: "#507e41", blue: "#4275af", purple: "#9559b8" };
-const INLINE_RE = /\\([\\*+=\{\}\[\]\(\)\-\.#])|\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^)\s]+)\)|(\bhttps?:\/\/[^\s<>*{}]+|\bwww\.[^\s<>*{}]+)|(\*+|\+{2,}|={2,})|\{(red|ochre|green|blue|purple|\/)\}/gi;
+const INLINE_RE = /\\([\\*+=\{\}\[\]\(\)\-\.#`])|\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^)\s]+)\)|(\bhttps?:\/\/[^\s<>*{}]+|\bwww\.[^\s<>*{}]+)|(\*+|\+{2,}|={2,})|\{(red|ochre|green|blue|purple|\/)\}|`([^`\n]+)`/gi;
 const FMT_TAGS = { "**": ["<b>", "</b>"], "*": ["<i>", "</i>"], "++": ["<u>", "</u>"], "==": ["<mark>", "</mark>"] };
 const urlLink = (href, inner, auto) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"${auto ? ` class="auto"` : ""}>${inner}</a>`;
 // One line of text → HTML. Markers are matched in pairs with a small stack: a marker that never
@@ -510,6 +515,7 @@ function inlineHtml(s, inLink, edit) {
   while ((m = re.exec(s))) {
     text(s.slice(last, m.index)); last = re.lastIndex;
     if (m[1] !== undefined) { text(m[1]); continue; }                         // \* → *
+    if (m[7] !== undefined) { out.push(`<code class="ic-code">${esc(m[7])}</code>`); continue; } // `code`: no markers inside
     if (m[2] !== undefined) { if (inLink) text(m[0]); else out.push(urlLink(m[3], inlineHtml(m[2], true, edit))); continue; }
     if (m[4] !== undefined) {                                                   // plain URL → clickable, as before
       if (inLink) { text(m[4]); continue; }
@@ -541,20 +547,41 @@ function inlineHtml(s, inLink, edit) {
   text(s.slice(last));
   return out.join("");
 }
-const LIST_LINE = /^\s*(?:([-*])|(\d+)\.)\s+(.*)$/;
+const LIST_LINE = /^(\s*)(?:([-*])|(\d+)\.)\s+(.*)$/;
 // Whole text → HTML. edit = for the contenteditable editor (<br> and removable images) instead of a card (pre-wrap "\n").
 // Empty lines right before/after a list are dropped: the list's own margin already makes the space.
-function fmtHtml(t, edit) {
-  const lines = tightImgs(t).split("\n"), isList = l => !IMG_ONE.test(l.trim()) && LIST_LINE.test(l);
-  const keep = lines.filter((l, i) => l.trim() || !(isList(lines[i - 1] || "") || isList(lines[i + 1] || "")));
-  let html = "", list = null, prevText = false;
-  const endList = () => { if (list) { html += `</${list}>`; list = null; } };
+// forPlain = for search: code blocks are just their text (no bar, no line numbers).
+function fmtHtml(t, edit, forPlain) {
+  // code blocks first: their lines are taken as they are (no markers, no lists) and become one { code } item
+  const raw = tightImgs(t).split("\n"), lines = [];
+  for (let i = 0; i < raw.length; i++) {
+    if (!FENCE.test(raw[i])) { lines.push(raw[i]); continue; }
+    const code = []; let j = i + 1;
+    while (j < raw.length && !FENCE_END.test(raw[j])) code.push(raw[j++]);
+    lines.push({ code: code.join("\n") }); i = j;
+  }
+  const isBlock = l => typeof l === "object";
+  const isList = l => typeof l === "string" && !IMG_ONE.test(l.trim()) && LIST_LINE.test(l);
+  const keep = lines.filter((l, i) => isBlock(l) || l.trim() || ![lines[i - 1], lines[i + 1]].some(x => x !== undefined && (isList(x) || isBlock(x))));
+  // Lists have one sub-level: a list line indented by 2+ spaces goes inside the item above it (PLAN.md §10)
+  let html = "", list = null, sub = null, prevText = false;
+  const open = (k, n) => k === "ol" && +n !== 1 ? `<ol start="${+n}">` : `<${k}>`;
+  const endSub = () => { if (sub) { html += `</${sub}>`; sub = null; } };
+  const endList = () => { endSub(); if (list) { html += `</li></${list}>`; list = null; } };
   keep.forEach(ln => {
+    if (isBlock(ln)) { endList(); html += codeBlockHtml(ln.code, edit, forPlain); prevText = false; return; }
     const img = ln.trim().match(IMG_ONE), li = !img && ln.match(LIST_LINE);
     if (li) {
-      const k = li[2] ? "ol" : "ul";
-      if (list !== k) { endList(); html += k === "ol" && +li[2] !== 1 ? `<ol start="${+li[2]}">` : `<${k}>`; list = k; }
-      html += `<li>${inlineHtml(li[3], false, edit)}</li>`; prevText = false; return;
+      const k = li[3] ? "ol" : "ul", inner = inlineHtml(li[4], false, edit);
+      if (list && li[1].replace(/\t/g, "  ").length >= 2) {
+        if (sub !== k) { endSub(); html += open(k, li[3]); sub = k; }
+        html += `<li>${inner}</li>`;
+      } else {
+        endSub();
+        if (list !== k) { endList(); html += open(k, li[3]); list = k; } else html += "</li>";
+        html += `<li>${inner}`;
+      }
+      prevText = false; return;
     }
     endList();
     if (prevText) html += edit ? "<br>" : "\n";
@@ -564,9 +591,41 @@ function fmtHtml(t, edit) {
   endList();
   return html;
 }
+/* --- code pieces (PLAN.md §10): `inline` and ``` blocks. Blocks of 4+ lines are collapsed on the cards (click the bar). --- */
+const FENCE = /^\s*```/, FENCE_END = /^\s*```\s*$/;
+let cbQuery = "";            // the search being shown: blocks containing it start open
+const CODE_TOK = /(\/\/.*$|\/\*.*?\*\/|<!--.*?-->|--\s.*$)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\b(const|let|var|function|return|if|else|for|while|do|of|in|new|class|extends|import|export|from|default|await|async|true|false|null|undefined|this|try|catch|finally|throw|switch|case|break|continue|typeof|SELECT|FROM|WHERE|INSERT|INTO|UPDATE|SET|DELETE|VALUES|AND|OR|NOT|ORDER BY|GROUP BY|JOIN|ON|AS)\b|(<\/?[A-Za-z][\w-]*|\/?>)/g;
+// One line of code with light colours: comments, strings, keywords (JS, SQL) and HTML tags
+function hiCode(line) {
+  let out = "", last = 0;
+  line.replace(CODE_TOK, (m, c, str, k, tag, i) => {
+    out += esc(line.slice(last, i)) + `<span class="${c ? "c" : str ? "s" : k ? "k" : "t"}">${esc(m)}</span>`; last = i + m.length; return m;
+  });
+  return out + esc(line.slice(last));
+}
+function codeBlockHtml(code, edit, forPlain) {
+  if (forPlain) return "\n" + esc(code) + "\n";
+  if (edit) return `<pre class="cb-ed" spellcheck="false">${esc(code) || "<br>"}</pre>`;
+  const lines = code.split("\n"), short = lines.length <= 3;
+  const open = short || ui.cbOpen.has(code) || (cbQuery && code.toLowerCase().includes(cbQuery));
+  const body = lines.map((l, i) => (short ? "" : `<span class="ln">${i + 1}</span>`) + hiCode(l)).join("\n");
+  return `<div class="cblock ${short ? "short open" : open ? "open" : "closed"}" data-code="${esc(code)}">${short ? "" : `<button class="cb-head" data-cb-toggle title="Show / hide the code"><span class="arr">▶</span><span class="tag">&lt;/&gt;</span> code · ${lines.length} lines<span class="cb-copy" data-cb-copy title="Copy the code">Copy</span></button>`}<pre class="cb-body">${body}</pre></div>`;
+}
+// The text of a code block in the editor: <br> and new lines both count as a new line
+function preText(el) {
+  let t = "";
+  const walk = n => n.childNodes.forEach(c => {
+    if (c.nodeType === 3) t += c.nodeValue;
+    else if (c.nodeName === "BR") t += "\n";
+    else if (c.nodeType === 1) { if (/^(DIV|P)$/.test(c.nodeName) && t && !t.endsWith("\n")) t += "\n"; walk(c); }
+  });
+  walk(el);
+  return t.replace(/\u200b/g, "").replace(/\u00a0/g, " ").replace(/\n+$/, "");
+}
+
 // Text for search: markers removed, images as 🖼
 const plain = t => {
-  const html = fmtHtml(String(t || "").replace(/\[\[img:[a-z0-9]+\]\]/gi, "🖼")).replace(/<(ul|ol)\b[^>]*>|<\/li>/g, "\n").replace(/<[^>]+>/g, "");
+  const html = fmtHtml(String(t || "").replace(/\[\[img:[a-z0-9]+\]\]/gi, "🖼"), false, true).replace(/<(ul|ol)\b[^>]*>|<\/li>/g, "\n").replace(/<[^>]+>/g, "");
   const d = document.createElement("textarea"); d.innerHTML = html;
   return d.value.replace(/\n{3,}/g, "\n\n").trim();
 };
@@ -607,7 +666,7 @@ function serialize(el) {
   let out = "";
   const atLineStart = () => out === "" || out.endsWith("\n");
   const addText = s => {
-    let e = s.replace(/[\\*\[{]/g, "\\$&").replace(/\+(?=\+)/g, "\\+").replace(/=(?==)/g, "\\=");
+    let e = s.replace(/[\\*\[{`]/g, "\\$&").replace(/\+(?=\+)/g, "\\+").replace(/=(?==)/g, "\\=");
     // "- " or "1. " typed at the start of a line is text, not a list
     e = e.replace(/(^|\n)([ \t\u00a0]*)(-|\d+\.)(?=[ \t\u00a0])/g, (m0, a, sp, mk, off) => (off === 0 && !atLineStart()) ? m0 : a + sp + (mk === "-" ? "\\-" : mk.replace(".", "\\.")));
     out += e;
@@ -621,23 +680,38 @@ function serialize(el) {
       return lead + a + seg.slice(lead.length, seg.length - tail.length) + b + tail;
     }).join("\n");
   };
+  // A list. Nested lists (inside an item, or right inside the list as Chrome's "indent" makes them) become
+  // lines indented by 3 spaces. Only one sub-level: deeper lists are saved as sub-level too.
+  let depth = 0;
+  const serList = c => {
+    if (!atLineStart()) out += "\n";
+    const ind = depth ? "   " : "", tag = c.nodeName;
+    let i = +(c.getAttribute("start") || 1);
+    depth++;
+    [...c.children].forEach(li => {
+      if (li.nodeName === "UL" || li.nodeName === "OL") { serList(li); return; }
+      if (li.nodeName !== "LI") return;
+      const s0 = out.length; out += ind + (tag === "OL" ? `${i++}. ` : "- ");
+      const s1 = out.length; walk(li);
+      if (!out.slice(s1).trim()) { out = out.slice(0, s0); if (tag === "OL") i--; } else if (!out.endsWith("\n")) out += "\n";
+    });
+    depth--;
+  };
   const walk = node => node.childNodes.forEach(c => {
     if (c.nodeType === 3) { addText(c.nodeValue); return; }
     if (c.nodeType !== 1) return;
     const tag = c.nodeName, st = c.style || {};
     if (tag === "BR") { out += "\n"; return; }
     if (c.classList.contains("th")) { const im = c.querySelector("img"); if (im) out += `\n[[img:${im.dataset.img}]]\n`; return; }
-    if (tag === "UL" || tag === "OL") {
+    // code: written as it is, never escaped. A block in the editor is a <pre>, on a card a .cblock (data-code = its text)
+    if (tag === "PRE" || c.classList.contains("cblock")) {
+      const code = c.classList.contains("cblock") ? c.dataset.code : preText(c);
+      if (!code.trim()) return;
       if (!atLineStart()) out += "\n";
-      let i = +(c.getAttribute("start") || 1);
-      [...c.children].forEach(li => {
-        if (li.nodeName !== "LI") return;
-        const s0 = out.length; out += tag === "OL" ? `${i++}. ` : "- ";
-        const s1 = out.length; walk(li);
-        if (!out.slice(s1).trim()) { out = out.slice(0, s0); if (tag === "OL") i--; } else if (!out.endsWith("\n")) out += "\n";
-      });
-      return;
+      out += "```\n" + code + "\n```\n"; return;
     }
+    if (tag === "CODE") { const code = c.textContent.replace(/[\u200b\n`]/g, "").replace(/\u00a0/g, " "); if (code.trim()) out += "`" + code + "`"; return; }
+    if (tag === "UL" || tag === "OL") { serList(c); return; }
     if (/^(DIV|P|LI)$/.test(tag) && !atLineStart()) out += "\n";
     // inline formats, outermost first
     let a = "", b = "";
@@ -661,13 +735,16 @@ const val = el => !el ? "" : (el.isContentEditable ? serialize(el) : el.value);
 function rawToMarkers(t) { const d = document.createElement("div"); d.innerHTML = esc(t).replace(/\n/g, "<br>"); return serialize(d); }
 // Text with markers → plain text for "</> Code": the formatting goes, list lines keep their "- " / "1. "
 function markersToRaw(t) {
+  let inCode = false;
   return String(t || "").split("\n").map(l => {
+    if (inCode ? FENCE_END.test(l) : FENCE.test(l)) { inCode = !inCode; return null; }
+    if (inCode) return l;
     if (IMG_ONE.test(l.trim())) return "";
-    const m = l.match(LIST_LINE); return m ? (m[1] ? "- " : m[2] + ". ") + plain(m[3]) : plain(l);
-  }).join("\n").trim();
+    const m = l.match(LIST_LINE); return m ? m[1] + (m[2] ? "- " : m[3] + ". ") + plain(m[4]) : plain(l);
+  }).filter(l => l !== null).join("\n").trim();
 }
 // Does the editor have any formatting (that "</> Code" would drop)?
-const hasFmt = ed => !!ed.querySelector("b, strong, i, em, u, font, mark, ul, ol, a:not(.auto), span[style*=background]");
+const hasFmt = ed => !!ed.querySelector("b, strong, i, em, u, font, mark, ul, ol, code, pre, a:not(.auto), span[style*=background]");
 // The answer field: the formatting editor, or a plain monospace textarea when "</> Code" is on
 function ansField(attrs, text, code, ph) {
   return code ? `<textarea ${attrs} class="code" placeholder="${ph}" spellcheck="false">${esc(text)}</textarea>`
@@ -697,7 +774,9 @@ function fmtBar(target, noImg) {
     <button class="fb u" data-fcmd="underline" data-tip="Underline ⌘U">U</button>
     <span class="sep"></span>
     <button class="fb" data-fcmd="insertUnorderedList" data-tip="Bullet list  * + Space"><span class="lst">•≡</span></button>
-    <button class="fb" data-fcmd="insertOrderedList" data-tip="Numbered list  1. + Space"><span class="lst">1≡</span></button>
+    <button class="fb" data-fcmd="insertOrderedList" data-tip="Numbered list  1. + Space · Tab = sub-level"><span class="lst">1≡</span></button>
+    <span class="sep"></span>
+    <button class="fb code" data-fcmd="code" data-tip="Code ⌘E">&lt;/&gt;</button>
     <span class="sep"></span>
     <button class="fb" data-pop="link" data-tip="Link">🔗</button>
     <button class="fb color" data-pop="color" data-tip="Text colour"><span class="a">A<i></i></span><span class="car">▾</span></button>
@@ -756,11 +835,14 @@ function fmtRefresh() {
   });
   const n = s.getRangeAt(0).startContainer, k = colorAt(n, ed);
   w.querySelector('[data-fcmd="hl"]').classList.toggle("on", hlAt(n, ed));
+  w.querySelector('[data-fcmd="code"]').classList.toggle("on", !!codeAt(n, ed));
   w.querySelector(".fb.color .a i").style.background = k ? FCOLORS[k] : "";
   w.querySelectorAll(".sw").forEach(x => x.classList.toggle("on", x.dataset.fcolor === k));
 }
 function fmtExec(ed, cmd, value, here) {
   if (here) ed.focus(); else fmtRestore(ed);
+  // no other formatting inside code
+  if (getSelection().rangeCount && codeAt(getSelection().getRangeAt(0).startContainer, ed)) { fmtRefresh(); return; }
   document.execCommand("styleWithCSS", false, false); // <b> <i> <u> <font>, not style="…"
   document.execCommand(cmd, false, value);
   ui.lastRange = getSelection().rangeCount ? getSelection().getRangeAt(0).cloneRange() : ui.lastRange;
@@ -771,6 +853,80 @@ function toggleHl(ed, here) {
   if (here) ed.focus(); else fmtRestore(ed);
   const s = getSelection(), on = s.rangeCount && hlAt(s.getRangeAt(0).startContainer, ed);
   fmtExec(ed, "hiliteColor", on ? "transparent" : HL, true);
+}
+// The code element at a point of the editor: inline <code> or a block <pre>
+function codeAt(n, ed) { const c = elOf(n) && elOf(n).closest("code, pre"); return c && ed.contains(c) ? c : null; }
+// The text of a piece of editor HTML, with <br> as new lines
+function fragText(frag) {
+  const d = document.createElement("div"); d.appendChild(frag);
+  d.querySelectorAll(".th").forEach(x => x.remove());
+  d.querySelectorAll("br").forEach(x => x.replaceWith("\n"));
+  d.querySelectorAll("div, p, li, pre").forEach(x => x.prepend("\n"));
+  return d.textContent.replace(/\u200b/g, "").replace(/\u00a0/g, " ").replace(/^\n/, "");
+}
+function caretIn(node, offset) { const r = document.createRange(); r.setStart(node, offset); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); ui.lastRange = r.cloneRange(); }
+// A code block goes on its own line, right inside the editor (not inside bold text or a list)
+function placeBlock(pre, ed) {
+  let top = pre; while (top.parentElement && top.parentElement !== ed) top = top.parentElement;
+  if (top !== pre) top.after(pre);
+  // something to write on below the block
+  if (!pre.nextSibling || pre.nextSibling.nodeName === "PRE") pre.after(document.createTextNode("\u200b"));
+}
+// </> button and ⌘E. Inside code: back to normal text. Text selected on one line: inline code.
+// Nothing selected, or more lines: a code block.
+function toggleCode(ed, here) {
+  const cur = getSelection();
+  if (here || (cur.rangeCount && ed.contains(cur.anchorNode))) ed.focus(); else fmtRestore(ed);
+  const s = getSelection(); if (!s.rangeCount) return;
+  const r = s.getRangeAt(0), at = codeAt(r.startContainer, ed);
+  if (at) {
+    const text = at.nodeName === "PRE" ? preText(at) : at.textContent.replace(/\u200b/g, "");
+    const frag = document.createDocumentFragment();
+    text.split("\n").forEach((l, i) => { if (i) frag.appendChild(document.createElement("br")); frag.appendChild(document.createTextNode(l)); });
+    if (at.nodeName === "PRE" && at.previousSibling && !/^(BR|UL|OL|PRE)$/.test(at.previousSibling.nodeName)) frag.prepend(document.createElement("br"));
+    const last = frag.lastChild; at.replaceWith(frag);
+    caretIn(last, last.nodeType === 3 ? last.length : 0); fmtRefresh(); return;
+  }
+  if (elOf(r.startContainer).closest("li")) {
+    if (r.collapsed || fragText(r.cloneContents()).includes("\n")) { toast("Code blocks can't go inside a list"); return; }
+  }
+  const text = fragText(r.cloneContents());
+  if (!r.collapsed && !text.includes("\n")) {
+    document.execCommand("insertHTML", false, `<code>${esc(text)}</code>\u200b`);
+    fmtRefresh(); return;
+  }
+  if (!r.collapsed) document.execCommand("delete");
+  const r2 = getSelection().getRangeAt(0), pre = document.createElement("pre");
+  pre.className = "cb-ed"; pre.spellcheck = false;
+  if (text) pre.textContent = text; else pre.appendChild(document.createElement("br"));
+  r2.insertNode(pre); placeBlock(pre, ed);
+  // the empty bits of line the block was put in are not needed
+  [pre.previousSibling].forEach(x => { if (x && x.nodeType === 3 && !x.nodeValue.replace(/\u200b/g, "").trim() && x.previousSibling?.nodeName === "BR") x.remove(); });
+  if (text) caretIn(pre.firstChild, pre.firstChild.length); else caretIn(pre, 0);
+  fmtRefresh();
+}
+// The text of the current line, from its start to the cursor (for "```" + Enter and the list shortcuts)
+function lineBefore() {
+  const s = getSelection(), r = s.getRangeAt(0), n = elOf(r.startContainer);
+  const pre = document.createRange(); pre.setStart(n.closest("div, p"), 0); pre.setEnd(r.startContainer, r.startOffset);
+  return fragText(pre.cloneContents()).split("\n").pop();
+}
+// Enter inside a code block: a new line; on an empty last line it leaves the block
+function codeEnter(pre, ed) {
+  const s = getSelection(), r = s.getRangeAt(0);
+  const after = document.createRange(); after.setStart(r.startContainer, r.startOffset); after.setEnd(pre, pre.childNodes.length);
+  const before = document.createRange(); before.setStart(pre, 0); before.setEnd(r.startContainer, r.startOffset);
+  const tb = fragText(before.cloneContents());
+  if (!fragText(after.cloneContents()).trim() && (tb === "" || tb.endsWith("\n"))) {
+    const code = preText(pre);
+    if (!code.trim()) { const t = document.createTextNode("\u200b"); pre.replaceWith(t); caretIn(t, 1); return; }
+    pre.textContent = code; placeBlock(pre, ed);
+    const nx = pre.nextSibling;
+    if (nx.nodeType === 3) caretIn(nx, nx.nodeValue.startsWith("\u200b") ? 1 : 0);
+    else { const t = document.createTextNode("\u200b"); pre.after(t); caretIn(t, 1); }
+    return;
+  }
+  document.execCommand("insertLineBreak");
 }
 function setColor(ed, k) { fmtExec(ed, "foreColor", k ? FCOLORS[k] : INK); }
 function openLinkPop(w, ed) {
@@ -809,6 +965,7 @@ document.addEventListener("click", e => {
   const d = b.dataset;
   if (d.fcmd === "img") { closePops(); ui.imgTarget = w.dataset.fmt; $("#imgFile").click(); return; }
   if (d.fcmd === "hl") { closePops(); toggleHl(ed); return; }
+  if (d.fcmd === "code") { closePops(); toggleCode(ed); return; }
   if (d.fcmd) { closePops(); fmtExec(ed, d.fcmd); return; }
   if (d.pop) {
     const p = w.querySelector(`.pop[data-p="${d.pop}"]`), was = !p.hidden; closePops();
@@ -836,24 +993,48 @@ function listShortcut(e) {
   fmtRefresh();
   return true;
 }
+// Is this list item on the sub-level (its list sits inside another list)?
+function isSubItem(li, ed) { const outer = li.parentElement.parentElement.closest("ul, ol"); return !!outer && ed.contains(outer); }
 // Keys inside a note/question editor. Returns true when the key was used here.
 function editorKey(e, ed) {
   const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
   if (e.isComposing) return false;
   if (e.key === "Enter" && mod) {
     e.preventDefault();
-    const b = ed.id === "cText" || ed.id === "cAns" ? $("#cSave") : ed.id === "exAns" ? $("#exSave")
+    const b = ed.id === "cText" || ed.id === "cAns" ? $("#cSave") : ed.id === "exAns" ? ((e.shiftKey && $("#dySaveDone")) || $("#exSave"))
       : ed.dataset.edit ? $(`[data-save-edit="${ed.dataset.edit}"]`) : $(`[data-save-answer="${ed.dataset.answer}"]`);
     if (b) b.click();
     return true;
   }
+  const inPre = getSelection().rangeCount ? codeAt(getSelection().anchorNode, ed) : null;
   if (e.key === "Enter") {
+    if (inPre && inPre.nodeName === "PRE") { e.preventDefault(); codeEnter(inPre, ed); return true; }
+    // "```" + Enter at the start of a line → code block
+    if (!inPre && !elOf(getSelection().anchorNode)?.closest("li") && lineBefore().replace(/\u200b/g, "") === "```") {
+      e.preventDefault(); for (let i = 0; i < 3; i++) document.execCommand("delete"); toggleCode(ed, true); return true;
+    }
+    // Enter on an empty sub-item goes back to the main level (like Shift+Tab)
+    const li = elOf(getSelection().anchorNode)?.closest("li");
+    if (li && isSubItem(li, ed) && !li.textContent.replace(/\u200b/g, "").trim()) { e.preventDefault(); document.execCommand("outdent"); fmtRefresh(); return true; }
     // inside a list the browser makes the next bullet (and ends the list on an empty bullet); elsewhere a plain new line
     if (!elOf(getSelection().anchorNode)?.closest("li")) { e.preventDefault(); document.execCommand("insertLineBreak"); }
     return true;
   }
+  if (mod && !e.shiftKey && k === "e") { e.preventDefault(); toggleCode(ed, true); return true; }
+  if (inPre && inPre.nodeName === "PRE" && e.key === "Tab" && !mod) { e.preventDefault(); if (!e.shiftKey) document.execCommand("insertText", false, "  "); return true; }
   if (mod && e.shiftKey && k === "h") { e.preventDefault(); toggleHl(ed, true); return true; }
   if (mod && !e.shiftKey && (k === "b" || k === "i" || k === "u")) { e.preventDefault(); fmtExec(ed, { b: "bold", i: "italic", u: "underline" }[k], null, true); return true; }
+  // Tab inside a list item = sub-level (only one), Shift+Tab = back to the main level
+  if (e.key === "Tab" && !mod && !e.altKey) {
+    const li = elOf(getSelection().anchorNode)?.closest("li");
+    if (li && ed.contains(li)) {
+      e.preventDefault();
+      const nested = isSubItem(li, ed);
+      if (e.shiftKey) { if (nested) document.execCommand("outdent"); }
+      else if (!nested && li.previousElementSibling) document.execCommand("indent");
+      fmtRefresh(); return true;
+    }
+  }
   if ((e.key === " " || e.key === "Tab") && !mod && !e.shiftKey && !e.altKey) return listShortcut(e);
   return false;
 }
@@ -911,30 +1092,30 @@ function exAnswerHtml(n) { return `<div class="ans"><div class="atext ${n.code ?
 function answeringHtml(n, ph, code) {
   const text = ui.answerText ?? (n.answer || "");
   return `<div class="ans">${code ? "" : fmtBar("answer", true)}${ansField(`data-answer="${n.id}"`, text, code, ph)}
-    <div class="edit-act">${n.type === "exercise" ? codeToggle("data-ans-code", code) : ""}<span class="spacer"></span><button class="btn ter" data-cancel>Cancel</button><button class="btn primary" data-save-answer="${n.id}">Save answer</button></div>
+    <div class="edit-act">${n.type === "exercise" ? codeToggle("data-ans-code", code) : ""}<span class="spacer"></span><button class="btn ter" data-cancel>Cancel</button><button class="btn primary" data-save-answer="${n.id}">${n.type === "diary" ? "Save entry" : "Save answer"}</button></div>
     <div class="hint">${EDIT_HINT}</div></div>`;
 }
 // The "</> Code" switch. aria-pressed tells screen readers (and our CSS) whether it is on
 function codeToggle(attr, on) { return `<button class="code-tg ${on ? "on" : ""}" ${attr} aria-pressed="${on}" title="Show the answer as code (monospace font)">&lt;/&gt; Code</button>`; }
 
-// Exercise notes have their own card: the exercise text is a fixed title (not editable), the answer goes below
+// Exercise and diary notes have their own card: the exercise text / diary question is a fixed title (not editable), the answer goes below
 function exerciseCardHtml(n, o) {
-  const sel = ui.selected === n.id ? "selected" : "";
-  const ic = `<div class="ic">✏️</div>`, title = `<div class="qtext">${esc(n.text)}</div>`;
+  const sel = ui.selected === n.id ? "selected" : "", dy = n.type === "diary" ? "dy" : "";
+  const ic = `<div class="ic">${dy ? "📓" : "✏️"}</div>`, title = `<div class="qtext">${esc(n.text)}</div>`;
   if (o.trash) {
-    return `<div class="card trash-card ex ${sel}" data-card="${n.id}">${ic}<div class="body">${title}${exAnswerHtml(n)}
+    return `<div class="card trash-card ex ${dy} ${sel}" data-card="${n.id}">${ic}<div class="body">${title}${exAnswerHtml(n)}
       <div class="when">written ${relDay(n.date).toLowerCase()} · deleted at ${fmtTime(n.deletedAt)}</div></div>
       <div class="tools wide"><button class="btn sec" data-restore="${n.id}">Ripristina</button><button class="btn ter danger" data-purge="${n.id}">Elimina</button></div></div>`;
   }
   let ans;
-  if (ui.answering === n.id) ans = answeringHtml(n, "Your answer…", ui.ansCode);
+  if (ui.answering === n.id) ans = answeringHtml(n, dy ? "Your entry…" : "Your answer…", ui.ansCode);
   else ans = exAnswerHtml(n);
-  const tools = `<div class="tools"><button title="Edit the answer" data-answer-btn="${n.id}">✍🏻</button>${o.goto ? `<button title="Open the journal page" data-goto="${n.id}">📖</button>` : ""}</div>`;
-  return `<div class="card ex ${sel}" data-card="${n.id}">${ic}<div class="body">${title}${ans}<div class="when">${fmtTime(n.createdAt)}${n.updatedAt !== n.createdAt ? " · edited" : ""}</div></div>${tools}<button class="trash-btn" data-trash="${n.id}" title="Move to trash">🗑</button></div>`;
+  const tools = `<div class="tools"><button title="${dy ? "Edit the entry" : "Edit the answer"}" data-answer-btn="${n.id}">✍🏻</button>${o.goto ? `<button title="Open the journal page" data-goto="${n.id}">📖</button>` : ""}</div>`;
+  return `<div class="card ex ${dy} ${sel}" data-card="${n.id}">${ic}<div class="body">${title}${ans}<div class="when">${fmtTime(n.createdAt)}${n.updatedAt !== n.createdAt ? " · edited" : ""}</div></div>${tools}<button class="trash-btn" data-trash="${n.id}" title="Move to trash">🗑</button></div>`;
 }
 
 function cardHtml(n, o = {}) {
-  if (n.type === "exercise") return exerciseCardHtml(n, o);
+  if (n.type === "exercise" || n.type === "diary") return exerciseCardHtml(n, o);
   const isQ = n.type === "question";
   const ic = `<div class="ic">${isQ ? "❓" : "📝"}</div>`;
   const sel = ui.selected === n.id ? "selected" : "";
@@ -1029,9 +1210,9 @@ function renderToday(L, R) {
       const c = TASK[cur];
       const anim = ui.lastCurrent !== cur; ui.lastCurrent = cur;
       body += `<div class="current-task ${anim ? "anim" : ""}"><div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">Scaglione ${c.day.step.n} · ${esc(c.day.step.title)}</div>
-        <div class="row" style="align-items:flex-start"><input type="checkbox" class="chk" data-task="${cur}"><div class="t">${pill(c.type)}${esc(c.text)}${tlinks(c)}${movedTag(cur)}</div></div>
-        ${c.type === "E" ? exerciseField(cur) : ""}
-        <div class="act">${c.type === "C" ? `<button class="btn" data-copy="${c.day.step.n}">📋 copia richiesta</button>` : ""}<button class="btn primary" data-complete="${cur}">✓ Done</button></div></div>`;
+        <div class="row" style="align-items:flex-start"><div class="t">${pill(c.type)}${esc(c.text)}${tlinks(c)}${movedTag(cur)}</div></div>
+        ${c.type === "E" ? exerciseField(cur) : isDiary(cur) ? diaryField(cur) : ""}
+        ${isDiary(cur) ? "" : `<div class="act">${c.type === "C" ? `<button class="btn" data-copy="${c.day.step.n}">📋 copia richiesta</button>` : ""}<button class="btn primary" data-complete="${cur}">✓ Done</button></div>`}</div>`;
     } else if (tasks.length) {
       const more = upcoming(1).length > 0;
       body += `<div class="celebrate"><div class="big">Day complete! お疲れ様 🎉</div>
@@ -1047,7 +1228,7 @@ function renderToday(L, R) {
 /* --- Exercise answers --- */
 // The (only) live exercise note of a task, if it exists. Notes in the trash don't count:
 // saving again after trashing one creates a new note.
-const exerciseNote = taskId => liveNotes().find(n => n.type === "exercise" && n.taskId === taskId);
+const exerciseNote = taskId => liveNotes().find(n => (n.type === "exercise" || n.type === "diary") && n.taskId === taskId);
 // What's in the answer box right now: the draft being typed (kept in ui.exDraft so a redraw of
 // the page doesn't erase it), otherwise the saved answer, otherwise empty
 function exerciseDraft(taskId) {
@@ -1063,23 +1244,38 @@ function exerciseField(taskId) {
     <div class="ex-act">${codeToggle('id="exCode"', d.code)}${saved}<span class="spacer"></span><button class="btn sec" id="exSave">Save answer</button></div>
     <div class="hint">Enter for a new line · ⌘ Enter to save · optional</div></div>`;
 }
-// Saves the answer as an "exercise" note. One note per exercise: saving again updates the same note.
+// Saves the answer as an "exercise" note (or the entry as a "diary" note). One note per task: saving again updates the same note.
 // It does NOT tick the task (decided with René): you can save a draft and tick it later.
-function saveExercise() {
+// done = "Save and ✓ Done" on a diary task: saves (if there is text) and ticks the task, even with an empty entry.
+function saveExercise(done) {
   const ta = $("#exAns"); if (!ta) return;
-  const taskId = ta.dataset.ex, text = ansValue(ta), code = ta.tagName === "TEXTAREA";
-  if (!text.trim()) { toast("Write your answer first"); return; }
+  const taskId = ta.dataset.ex, text = ansValue(ta), code = ta.tagName === "TEXTAREA", dy = isDiary(taskId);
   let n = exerciseNote(taskId);
+  if (!text.trim() || (n && ansSame(n, ta))) {
+    if (done) { ui.exDraft = null; complete(taskId); return; }
+    toast(!text.trim() ? (dy ? "Write your entry first" : "Write your answer first") : "Nothing changed"); return;
+  }
   if (n) {
-    if (ansSame(n, ta)) { toast("Nothing changed"); return; }
-    n.answer = text; n.code = code; n.answeredAt = n.updatedAt = nowIso(); log("edit-exercise", n.id);
+    n.answer = text; n.code = code; n.answeredAt = n.updatedAt = nowIso(); log(dy ? "edit-diary" : "edit-exercise", n.id);
   } else {
-    const id = addNote("exercise", TASK[taskId].text); // the exercise text is copied, so the note still makes sense even if plan.js changes
+    // the exercise text / diary question is copied, so the note still makes sense even if plan.js changes
+    const id = addNote(dy ? "diary" : "exercise", dy ? TASK[taskId].text.replace(/^Diario:\s*(.)/i, (m, c) => c.toUpperCase()) : TASK[taskId].text);
     n = noteById(id); n.taskId = taskId; n.answer = text; n.code = code; n.answeredAt = nowIso();
   }
   save();
   ui.exDraft = null; ui.todayTag = "all"; // like after adding a note: show everything so the new one is visible
-  render(); toast("Answer saved ✏️");
+  if (done) { complete(taskId); return; }
+  render(); toast(dy ? "Entry saved 📓" : "Answer saved ✏️");
+}
+// The writing field of a 📓 diary task: guiding sub-questions, the formatting editor, "Save entry" (draft, the task
+// stays open) and "Save and ✓ Done" (ticks it, also with an empty entry: writing is optional). No "</> Code" here.
+function diaryField(taskId) {
+  const d = exerciseDraft(taskId), n = exerciseNote(taskId), p = TASK[taskId].prompts;
+  const saved = n ? `<span class="ex-saved">draft saved ${fmtTime(n.updatedAt)}</span>` : "";
+  return `<div class="ex-field dy-field">${p.length ? `<ul class="dy-prompts">${p.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${fmtBar("ex", true)}${ansField(`id="exAns" data-ex="${taskId}"`, d.text, false, "Your entry… (optional)")}
+    <div class="ex-act">${saved}<span class="spacer"></span><button class="btn sec" id="exSave">Save entry</button><button class="btn primary" id="dySaveDone">Save and ✓ Done</button></div>
+    <div class="hint">Enter for a new line · ⌘ Enter to save · ⌘⇧ Enter to save and tick · optional</div></div>`;
 }
 
 function dayNav() {
@@ -1206,19 +1402,21 @@ function renderNotesLists() {
   const q = ui.nf.q.trim().toLowerCase();
   const f = n => (!ui.nf.date || n.date === ui.nf.date) && (!q || (plain(n.text) + " " + ansPlain(n)).toLowerCase().includes(q));
   const sorted = liveNotes().filter(f).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  // Left column = notes + exercises. The small filter "All · Notes · Exercises" picks which ones
+  // Left column = notes + exercises + diary entries. The small filter "All · Notes · Exercises · Diary" picks which ones
   const col = ui.nfCol || "all";
-  const leftAll = sorted.filter(n => n.type === "note" || n.type === "exercise");
+  const leftAll = sorted.filter(n => n.type !== "question");
   const notes = leftAll.filter(n => col === "all" || n.type === col), qs = sorted.filter(n => n.type === "question");
-  const colTags = `<div class="ftags col-ftags">${[["all", "All"], ["note", "Notes"], ["exercise", "Exercises"]].map(([t, l]) => `<button class="ftag ${col === t ? "on" : ""}" data-col-tag="${t}">${l}</button>`).join("")}</div>`;
+  const colTags = `<div class="ftags col-ftags">${[["all", "All"], ["note", "Notes"], ["exercise", "Exercises"], ["diary", "Diary"]].map(([t, l]) => `<button class="ftag ${col === t ? "on" : ""}" data-col-tag="${t}">${l}</button>`).join("")}</div>`;
   const grouped = list => {
     if (!list.length) return `<p class="empty">${liveNotes().length ? "Nothing matches" : "Nothing here yet"}</p>`;
     let html = "", last = null;
     list.forEach(n => { if (n.date !== last) { html += `<div class="sep"><span>${relDay(n.date)}</span></div>`; last = n.date; } html += cardHtml(n, { goto: true }); });
     return `<div class="cards">${html}</div>`;
   };
+  cbQuery = q;
   L.innerHTML = `<div class="col-title">📝 Notes <small>${notes.length}</small></div>${colTags}<div class="scroll" data-keep="nL" style="flex:1">${grouped(notes)}</div>`;
   R.innerHTML = `<div class="col-title">❓ Questions <small>${qs.length}</small></div><div class="scroll" data-keep="nR" style="flex:1">${grouped(qs)}</div>`;
+  cbQuery = "";
   document.querySelectorAll("[data-keep]").forEach(el => { if (ui.scroll[el.dataset.keep] != null) el.scrollTop = ui.scroll[el.dataset.keep]; });
 }
 
@@ -1262,7 +1460,7 @@ function render0Tabs() {
 
 /* modal di conferma */
 function confirmPurge(n) {
-  const m = $("#modal"), kind = { question: "questa domanda", exercise: "questa risposta all'esercizio" }[n.type] || "questa nota";
+  const m = $("#modal"), kind = { question: "questa domanda", exercise: "questa risposta all'esercizio", diary: "questa pagina di diario" }[n.type] || "questa nota";
   m.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
     <h3>Sei sicuro che vuoi eliminare definitivamente ${kind}?</h3>
     <div class="preview-card"><div class="preview" id="mPreview">${richText(n.text, n)}${n.type !== "note" && n.answer ? `<div class="p-ans ${n.code ? "code" : ""}">${ansHtml(n)}</div>` : ""}</div></div>
@@ -1629,6 +1827,18 @@ document.addEventListener("click", e => {
     render(); return;
   }
   const ds = el.dataset;
+  if (ds.cbToggle !== undefined) {
+    const b = el.closest(".cblock"), code = b.dataset.code;
+    if (e.target.closest("[data-cb-copy]")) {
+      const done = () => toast("Code copied 📋");
+      navigator.clipboard ? navigator.clipboard.writeText(code).then(done, () => fallbackCopy(code, done)) : fallbackCopy(code, done);
+      return;
+    }
+    const open = !b.classList.contains("open");
+    b.classList.toggle("open", open); b.classList.toggle("closed", !open);
+    open ? ui.cbOpen.add(code) : ui.cbOpen.delete(code);
+    return;
+  }
   if (ds.complete) { complete(ds.complete); return; }
   if (ds.continue !== undefined) { if (continueNextDay()) { toast("New day of the plan added ✿"); render(); } return; }
   if (ds.copy) { e.preventDefault(); copyRequest(ds.copy); return; }
@@ -1650,7 +1860,7 @@ document.addEventListener("click", e => {
   if (ds.saveAnswer) { saveAnswering(true); rerenderKeep(); return; }
   if (ds.trash) {
     const n = noteById(ds.trash);
-    if (n) { n.deletedAt = nowIso(); log("trash", n.id); save(); ui.selected = null; refreshLists(); toast({ question: "Domanda spostata nel cestino", exercise: "Esercizio spostato nel cestino" }[n.type] || "Nota spostata nel cestino"); }
+    if (n) { n.deletedAt = nowIso(); log("trash", n.id); save(); ui.selected = null; refreshLists(); toast({ question: "Domanda spostata nel cestino", exercise: "Esercizio spostato nel cestino", diary: "Pagina di diario spostata nel cestino" }[n.type] || "Nota spostata nel cestino"); }
     return;
   }
   if (ds.restore) {
@@ -1685,6 +1895,7 @@ document.addEventListener("click", e => {
     case "homeCancel": ui.editingHome = null; render(); break;
     case "homeSave": { const v = $("#homeEdit").value.trim(); D.home = D.home || {}; D.home[ui.section] = v || HOME[ui.section].def; log("edit-home", ui.section); save(); ui.editingHome = null; render(); break; }
     case "exSave": saveExercise(); break;
+    case "dySaveDone": saveExercise(true); break;
     case "exCode": {
       const f = $("#exAns"), r = codeSwitch(el, f);
       if (r) { ui.exDraft = { id: f.dataset.ex, text: r.text, code: r.on }; render(); focusSoon("#exAns"); }
@@ -1766,8 +1977,20 @@ document.addEventListener("change", e => {
   if (e.target.id === "importFile") importData(e.target.files[0]);
   if (e.target.id === "imgFile") { const files = [...e.target.files]; e.target.value = ""; attachImages(files, ui.imgTarget); }
 });
+// Typing `text` (closing backtick) turns it into inline code, like in Notion and Slack
+function backtickShortcut(e) {
+  if (e.inputType !== "insertText" || e.data !== "`") return;
+  const s = getSelection(); if (!s.rangeCount || !s.isCollapsed) return;
+  const r = s.getRangeAt(0), node = r.startContainer;
+  if (node.nodeType !== 3 || codeAt(node, e.target)) return;
+  const m = node.nodeValue.slice(0, r.startOffset).match(/`([^`\u200b]+)`$/);
+  if (!m || !m[1].trim()) return;
+  const sel = document.createRange(); sel.setStart(node, r.startOffset - m[0].length); sel.setEnd(node, r.startOffset);
+  s.removeAllRanges(); s.addRange(sel);
+  document.execCommand("insertHTML", false, `<code>${esc(m[1])}</code>\u200b`);
+}
 document.addEventListener("input", e => {
-  if (isNoteEditor(e.target)) { resetSure(); fmtRefresh(); }
+  if (isNoteEditor(e.target)) { backtickShortcut(e); resetSure(); fmtRefresh(); }
   else if (e.target.id === "exAns" || (e.target.dataset && e.target.dataset.answer)) resetSure(); // code answers
   if (e.target.id === "cText" && ui.composer) ui.composer.text = val(e.target);
   if (e.target.id === "cAns" && ui.composer) ui.composer.answer = val(e.target);
@@ -1834,7 +2057,7 @@ function saveAnswering(button) {
   ui.answering = null; ui.answerText = null;
   if (!n || !f || ansSame(n, f)) return;
   const v = ansValue(f), code = f.tagName === "TEXTAREA";
-  if (n.type === "exercise") {
+  if (n.type === "exercise" || n.type === "diary") {
     if (!v.trim()) return;
     n.answer = v; n.code = code; n.answeredAt = n.updatedAt = nowIso(); log("edit-exercise", n.id); save();
     if (ui.exDraft && ui.exDraft.id === n.taskId) ui.exDraft = null; // the task card will show the new answer
@@ -1898,7 +2121,7 @@ document.addEventListener("dblclick", e => {
   const id = card.dataset.card, n = noteById(id);
   if (!n) return;
   // Double-click on the answer of a question → edit the answer
-  if ((n.type === "question" && e.target.closest(".ans")) || n.type === "exercise") {
+  if ((n.type === "question" && e.target.closest(".ans")) || n.type === "exercise" || n.type === "diary") {
     getSelection().removeAllRanges(); startAnswering(id); return;
   }
   // Otherwise → edit the note/question text, with the cursor where you clicked.
@@ -1906,7 +2129,7 @@ document.addEventListener("dblclick", e => {
   const textEl = card.querySelector(".txt, .qtext");
   let chars = null;
   const pos = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
-  if (textEl && pos && textEl.contains(pos.startContainer)) chars = charOffset(textEl, pos.startContainer, pos.startOffset);
+  if (textEl && pos && textEl.contains(pos.startContainer) && !e.target.closest(".cblock")) chars = charOffset(textEl, pos.startContainer, pos.startOffset);
   getSelection().removeAllRanges(); // a double-click also selects a word: we don't want that
   ui.editing = id; ui.editText = null; ui.answering = null; rerenderKeep();
   setTimeout(() => { const ed = $(`[data-edit="${id}"]`); if (!ed) return; chars == null ? caretEnd(ed) : caretAt(ed, chars); }, 20);
@@ -1923,7 +2146,7 @@ function hideFloatHl() { if (floatHl) floatHl.hidden = true; hlRange = null; }
 // (so the spaces between a bold word and a link get highlighted too, without gaps).
 function hlTexts(zone, r) {
   const out = [], tw = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
-  for (let t; (t = tw.nextNode());) if (r.intersectsNode(t) && !t.parentElement.closest(".thumbs, .th")) {
+  for (let t; (t = tw.nextNode());) if (r.intersectsNode(t) && !t.parentElement.closest(".thumbs, .th, code, .cblock")) {
     const a = t === r.startContainer ? r.startOffset : 0, b = t === r.endContainer ? r.endOffset : t.length;
     if (b > a) out.push(t);
   }
