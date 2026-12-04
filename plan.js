@@ -1,5 +1,6 @@
 // My Study Journal — piano giorno per giorno.
 // Link: dopo il testo, "|url" (anche più di uno). Prefisso di ogni task: L = lezione, P = mini-progetto, E = esercizio senza AI, C = controllo con Claude, R = ripasso/diario.
+// Diary tasks start with "Diario:"; guiding sub-questions follow, each after " > " (shown under the task, above the writing field).
 // Gli id dei task vengono generati dalla posizione (scaglione-giorno-task): se cambi un testo, i progressi restano.
 window.PLAN = [
 { id:"A", title:"Blocco A — Le basi del web", weeks:"settimane 1–7",
@@ -8,7 +9,7 @@ window.PLAN = [
   { n:1, title:"Terminale e Git", weeks:"settimana 1",
     what:"Il terminale è un modo di parlare al computer scrivendo comandi. Git salva \"fotografie\" del tuo lavoro per poter tornare indietro; GitHub le tiene online.",
     days:[
-      ["L The Odin Project › Prerequisites: \"How Does the Web Work?\"|https://www.theodinproject.com/lessons/foundations-how-does-the-web-work","L Prerequisites: \"Installations\" (segui la parte per macOS)|https://www.theodinproject.com/lessons/foundations-installations","R Scrivi 3 righe su cosa ti aspetti da questo percorso"],
+      ["L The Odin Project › Prerequisites: \"How Does the Web Work?\"|https://www.theodinproject.com/lessons/foundations-how-does-the-web-work","L Prerequisites: \"Installations\" (segui la parte per macOS)|https://www.theodinproject.com/lessons/foundations-installations","R Diario: cosa ti aspetti da questo percorso? > cosa vuoi saper fare alla fine > cosa ti preoccupa > quanto tempo pensi di dedicarci"],
       ["L Prerequisites: \"Text Editors\" — installa VS Code|https://www.theodinproject.com/lessons/foundations-text-editors","L Prerequisites: \"Command Line Basics\"|https://www.theodinproject.com/lessons/foundations-command-line-basics","E Dal terminale: crea, rinomina e cancella una cartella di prova"],
       ["L Prerequisites: \"Setting up Git\" — crea le chiavi e collegale a GitHub|https://www.theodinproject.com/lessons/foundations-setting-up-git","L Git Basics: \"Introduction to Git\"|https://www.theodinproject.com/lessons/foundations-introduction-to-git","E Fai 3 commit su un file di testo e guardali con git log"],
       ["L Git Basics: \"Git Basics\" (add, commit, push, status)|https://www.theodinproject.com/lessons/foundations-git-basics","P Crea il repository diario-di-codice su GitHub con un README.md","P Scrivi nel README cosa hai imparato questa settimana e fai push"],
@@ -21,7 +22,7 @@ window.PLAN = [
       ["L HTML Foundations: \"HTML Boilerplate\"|https://www.theodinproject.com/lessons/foundations-html-boilerplate","E Crea index.html con lo scheletro completo e aprilo nel browser","R Commit: \"primo file HTML\""],
       ["L HTML Foundations: \"Working with Text\"|https://www.theodinproject.com/lessons/foundations-working-with-text","E Una pagina con titolo, sottotitolo, 3 paragrafi, grassetto e corsivo"],
       ["L HTML Foundations: \"Lists\"|https://www.theodinproject.com/lessons/foundations-lists","L HTML Foundations: \"Links and Images\"|https://www.theodinproject.com/lessons/foundations-links-and-images","E Una pagina con una lista, un link esterno e un'immagine"],
-      ["L HTML Foundations: \"Commit Messages\"|https://www.theodinproject.com/lessons/foundations-commit-messages","P Pagina \"Chi sono\": crea il file e scrivi la presentazione","R Diario: cosa ti è risultato facile e cosa no"],
+      ["L HTML Foundations: \"Commit Messages\"|https://www.theodinproject.com/lessons/foundations-commit-messages","P Pagina \"Chi sono\": crea il file e scrivi la presentazione","R Diario: com'è andata la prima settimana di HTML? > una cosa che ti è risultata facile > una cosa difficile, e perché > una domanda che ti è rimasta"],
       ["P Pagina \"Chi sono\": esperienze in lista con date e ruoli","P Aggiungi link a LinkedIn e al portfolio","R Commit e push"],
       ["L Leggi su MDN cosa sono i tag semantici (header, main, section, footer)|https://developer.mozilla.org/en-US/search?q=semantic+html","P Riorganizza la pagina \"Chi sono\" con i tag semantici"],
       ["L Leggi su MDN l'introduzione ai form (form, label, input, textarea, button)|https://developer.mozilla.org/en-US/search?q=your+first+form","E Un piccolo modulo con un campo e la sua etichetta"],
@@ -36,7 +37,7 @@ window.PLAN = [
       ["L CSS Foundations: \"The Cascade\"|https://www.theodinproject.com/lessons/foundations-the-cascade","E Crea due regole in conflitto e prevedi quale vince prima di provarla"],
       ["L CSS Foundations: \"Inspecting HTML and CSS\"|https://www.theodinproject.com/lessons/foundations-inspecting-html-and-css","E Apri gli strumenti per sviluppatori di Brave e modifica un colore dal vivo"],
       ["L CSS Foundations: \"The Box Model\"|https://www.theodinproject.com/lessons/foundations-the-box-model","E Una card con padding, bordo e margine: misura tutto con l'ispettore"],
-      ["L CSS Foundations: \"Block and Inline\"|https://www.theodinproject.com/lessons/foundations-block-and-inline","R Diario: il box model spiegato con un paragone a Figma"],
+      ["L CSS Foundations: \"Block and Inline\"|https://www.theodinproject.com/lessons/foundations-block-and-inline","R Diario: spiega il box model con un paragone a Figma > margin, border e padding: a cosa corrispondono in Figma > cosa invece è diverso"],
       ["P In Figma: mini design system con 2 colori, 2 caratteri e 3 spaziature","P Collega style.css alla pagina \"Chi sono\" e applica colori e caratteri"],
       ["P Applica le spaziature e stila la lista delle esperienze","R Commit e push"],
       ["E Esercizio 1: titoli blu e solo i paragrafi con classe nota grigi","E Esercizio 2: bottone con padding, angoli arrotondati e :hover"],
@@ -52,7 +53,7 @@ window.PLAN = [
       ["L Leggi su MDN le media query e il design responsive|https://developer.mozilla.org/en-US/search?q=media+queries+responsive+design","E Una pagina che cambia colore di sfondo sotto i 600px di larghezza"],
       ["P Portfolio: disegna in Figma la pagina con 3 casi studio (desktop e mobile)","P Crea portfolio.html con la struttura HTML"],
       ["P Portfolio: layout con Flexbox e Grid","P Portfolio: versione per telefono con le media query"],
-      ["L Leggi la guida rapida di GitHub Pages|https://docs.github.com/en/pages/quickstart","P Pubblica il portfolio con GitHub Pages","R Diario: il link pubblico del tuo primo sito"],
+      ["L Leggi la guida rapida di GitHub Pages|https://docs.github.com/en/pages/quickstart","P Pubblica il portfolio con GitHub Pages","R Diario: il tuo primo sito è online! > incolla il link > cosa hai provato a vederlo > cosa vorresti migliorare"],
       ["E Esercizio 1: barra di navigazione con logo a sinistra e 3 link a destra","E Esercizio 2: griglia di 6 card, 3 colonne su computer e 1 su telefono"],
       ["E Esercizio 3: centra un elemento in due modi diversi","E Esercizio 4: manda il link della pagina pubblicata","C Manda gli esercizi a Claude per il controllo"]
     ]}
@@ -68,7 +69,7 @@ window.PLAN = [
       ["L JavaScript Basics: \"Data Types and Conditionals\"|https://www.theodinproject.com/lessons/foundations-data-types-and-conditionals","E Un if che risponde \"buongiorno\" o \"buonasera\" in base a un'ora"],
       ["L JavaScript Basics: \"JavaScript Developer Tools\"|https://www.theodinproject.com/lessons/foundations-javascript-developer-tools","E Usa un breakpoint per fermare il codice e guardare le variabili"],
       ["L JavaScript Basics: \"Function Basics\"|https://www.theodinproject.com/lessons/foundations-function-basics","E Una funzione che raddoppia un numero e una che saluta per nome"],
-      ["L JavaScript Basics: \"Problem Solving\" e \"Understanding Errors\"|https://www.theodinproject.com/lessons/foundations-problem-solving|https://www.theodinproject.com/lessons/foundations-understanding-errors","R Diario: un errore che hai incontrato e come l'hai capito"],
+      ["L JavaScript Basics: \"Problem Solving\" e \"Understanding Errors\"|https://www.theodinproject.com/lessons/foundations-problem-solving|https://www.theodinproject.com/lessons/foundations-understanding-errors","R Diario: racconta un errore che hai incontrato > cosa diceva il messaggio > dove hai cercato > come l'hai risolto"],
       ["P Convertitore yen ↔ euro: funzione che riceve importo e tasso","P Arrotonda il risultato a 2 decimali e prova casi strani (0, negativi)"],
       ["P Convertitore: aggiungi la conversione inversa e commenta il codice","R Commit e push"],
       ["E Esercizio 1: funzione maggiorenne/minorenne","E Esercizio 2: funzione prezzo scontato"],
@@ -81,7 +82,7 @@ window.PLAN = [
       ["L Finisci \"Loops and Arrays\"|https://www.theodinproject.com/lessons/foundations-loops-and-arrays","E Un ciclo for che stampa i numeri pari da 2 a 20"],
       ["L javascript.info: \"Array methods\" (map, filter, find)|https://javascript.info/array-methods","E Da un array di parole, tieni solo quelle con più di 4 lettere"],
       ["L JavaScript Basics: \"Object Basics\"|https://www.theodinproject.com/lessons/foundations-object-basics","E Un oggetto \"kanji\" con carattere, significato e letture"],
-      ["L Rifai gli esercizi javascript-exercises indicati dal corso fino a questo punto|https://github.com/TheOdinProject/javascript-exercises","R Diario: array e oggetti spiegati con Excel"],
+      ["L Rifai gli esercizi javascript-exercises indicati dal corso fino a questo punto|https://github.com/TheOdinProject/javascript-exercises","R Diario: spiega array e oggetti con un paragone a Excel > righe, colonne e celle > un esempio tuo, scritto in JavaScript"],
       ["P Quiz hiragana in console: array di oggetti { kana, romaji } con 10 hiragana","P Funzione che fa una domanda e controlla la risposta"],
       ["P Ordine casuale delle domande","P Conteggio delle risposte giuste e messaggio finale"],
       ["P Allarga il quiz a tutte le 46 sillabe di base","R Commit e push"],
@@ -98,7 +99,7 @@ window.PLAN = [
       ["P Quiz nel browser: HTML e CSS della card (carattere grande, campo, bottone)","P Collega l'array dello scaglione 6 alla pagina"],
       ["P Controllo della risposta con Invio, verde se giusto, rosso se sbagliato","P Passaggio automatico alla domanda successiva"],
       ["P Punteggio e record salvato con localStorage","P Pubblica il quiz su GitHub Pages e mandalo a un compagno di studio"],
-      ["R Leggi i feedback e scegli una sola cosa da migliorare","P Migliorala","R Commit e push"],
+      ["R Diario: leggi i feedback e scegli una sola cosa da migliorare > cosa ti hanno detto > cosa scegli > perché proprio quella","P Migliorala","R Commit e push"],
       ["E Esercizio 1: bottone che conta i clic","E Esercizio 2: contatore dei caratteri in tempo reale"],
       ["E Esercizio 3: lista di cose da fare (aggiungi, segna, elimina)","E Esercizio 4: la stessa lista salvata dopo il ricaricamento","C Manda gli esercizi a Claude per il controllo"]
     ]},
@@ -143,7 +144,7 @@ window.PLAN = [
     days:[
       ["L react.dev: \"Responding to Events\"|https://react.dev/learn/responding-to-events","E Un bottone che mostra un messaggio al clic"],
       ["L react.dev: \"State: A Component's Memory\"|https://react.dev/learn/state-a-components-memory","E Un contatore con useState"],
-      ["L react.dev: \"Render and Commit\" e \"Updating Objects in State\"|https://react.dev/learn/render-and-commit|https://react.dev/learn/updating-objects-in-state","R Diario: perché non si modifica lo stato direttamente"],
+      ["L react.dev: \"Render and Commit\" e \"Updating Objects in State\"|https://react.dev/learn/render-and-commit|https://react.dev/learn/updating-objects-in-state","R Diario: perché in React non si modifica lo stato direttamente? > spiegalo con parole tue > un esempio di cosa succede se lo fai"],
       ["L react.dev: \"Reacting to Input with State\"|https://react.dev/learn/reacting-to-input-with-state","E Un campo di testo controllato che mostra quello che scrivi"],
       ["L react.dev: \"Sharing State Between Components\"|https://react.dev/learn/sharing-state-between-components","E Due componenti che leggono lo stesso contatore"],
       ["P Timer Pomodoro: interfaccia in Figma e componenti","P Stato del timer: minuti, secondi, in pausa o in corso"],
@@ -182,7 +183,7 @@ window.PLAN = [
   { n:14, title:"SQL e Supabase", weeks:"settimane 23–24",
     what:"Un database è un insieme di tabelle collegate, come fogli Excel che si richiamano con un codice comune. SQL le interroga; Supabase ti dà database e login.",
     days:[
-      ["L Fai le prime lezioni di SQLBolt (SELECT e WHERE)|https://sqlbolt.com/","R Diario: SQL contro i filtri di Excel"],
+      ["L Fai le prime lezioni di SQLBolt (SELECT e WHERE)|https://sqlbolt.com/","R Diario: confronta SELECT … WHERE con i filtri di Excel > cosa hanno in comune > cosa SQL fa meglio"],
       ["L SQLBolt: ORDER BY, LIMIT e JOIN|https://sqlbolt.com/","E Scrivi 3 query sugli esempi del sito senza guardare le soluzioni"],
       ["L SQLBolt: aggregazioni e GROUP BY|https://sqlbolt.com/","L SQLBolt: INSERT, UPDATE, DELETE|https://sqlbolt.com/"],
       ["L Crea un account Supabase e un progetto|https://supabase.com/docs","L Crea una tabella dall'editor e inserisci 3 righe a mano"],

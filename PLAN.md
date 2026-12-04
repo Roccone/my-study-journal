@@ -53,7 +53,7 @@ Feature plan for My Study Journal. Decided with René on 30 Nov 2026. Read `CLAU
 
 ### Later (not now)
 
-- Indented / nested lists (Tab inside a list)
+- ~~Indented / nested lists (Tab inside a list)~~ done: one sub-level, see §10
 - Keep formatting when pasting from a web page (MVP keeps stripping it, except URL-on-selection → link)
 - Auto-save drafts (unsaved text survives closing the browser; a new note could reopen the last unsaved text)
 - Headings, strikethrough, checkbox lists
@@ -165,3 +165,27 @@ One chat per phase (phases 0 and 1 can share one). Before publishing any phase: 
 **Fix to phase 2:** ⌘B/I/U and ⌘⇧H now use the live cursor (`fmtExec(…, here = true)`). Before, they restored the last remembered selection, which with fast typing could still be before a just-typed Enter, so the bold text landed on the line above.
 
 **Tests** (1 Dec 2026, in the app's built-in browser with real key and mouse events where they matter; headless Chrome over CDP was not available this time): rendering of old/new answers (bold, list, code), answer edit with ⌘B, `*`+Space list, ⌘Enter, Esc "Sure?", unchanged save not "edited", Code on with formatting ("Sure?" → plain text, saved `code: true`), Code off on `2*3*4` (stays literal), composer question + answer with ⌘B and 🖼 greyed, exercise field on the task card (toolbar, Code off, bold), floating highlight by mouse drag (shows, saves `==…==`, no "edited") and "Remove highlight", highlight across bold + link + list, no button on exercise title / Code answer / trash, search inside formatted answers, trash card and delete preview. Not tested: Grammarly, real Brave.
+
+## 10. Diary entries, sub-lists and code pieces (built 4 Dec 2026, not published yet)
+
+Mockups approved by René on 4 Dec 2026: `mockups/diary-entries.html`, `mockups/code-pieces.html`.
+
+**Diary entries (📓)**
+- A diary task is an `R` task whose text starts with `Diario:` (`isDiary()`). Other `R` tasks (commit and push…) are unchanged. In `plan.js` the 9 diary prompts were reworded; guiding sub-questions follow the question after ` > ` (parsed into `TASK[id].prompts`). Task ids didn't change.
+- On the current task card: sub-questions, toolbar (no 🖼), editor `#exAns` (same field as exercises, draft kept in `ui.exDraft`), **Save entry** (`#exSave`, draft: the task stays open) and **Save and ✓ Done** (`#dySaveDone`, saves if there is text, then ticks; with an empty entry it just ticks: writing is optional, René's choice). ⌘Enter = save, ⌘⇧Enter = save and tick. No "✓ Done" button and no "</> Code" on diary tasks.
+- Note `{ type: "diary", taskId, text: question (without "Diario:", capitalised), answer }`, one per task, same card and behaviour as exercise cards (`exerciseCardHtml()`): 📓 icon, blue-grey left edge, handwritten title. "Diary" filter in Daily tasks and in the Notes column of the Notes section; History says "+ 1 diary entry".
+- Later (René): a 🔀 icon for the "Commit e push" tasks.
+
+**No checkbox on the current task card** (René): it already has ✓ Done. The rows of done tasks and "all tasks" keep their checkboxes.
+
+**Lists: one sub-level**
+- Stored as list lines indented by spaces (serialize writes 3): `1. a` / `   1. b`. `fmtHtml()` nests a sub-list inside the item above; an indented line with no list above is a normal item.
+- Editor: Tab in a list item = sub-level (only one level, only if there is an item above), Shift+Tab or Enter on an empty sub-item = back. `serialize()` reads both nesting forms (list inside `<li>`, and Chrome's `indent`, list right inside the list).
+
+**Code pieces**
+- Stored like Markdown: `` `inline` `` and lines between two ```` ``` ```` lines (a block). Inside code nothing is a marker; `serialize()` escapes a typed backtick in normal text (`` \` ``).
+- Toolbar `</>` (⌘E), `toggleCode()`: text selected on one line → inline code; nothing selected or more lines → block; inside code → back to normal text. Typing `` `text` `` makes inline code; ```` ``` ```` + Enter at the start of a line makes a block. In a block: Enter = new line, Tab = 2 spaces, Enter on an empty last line leaves it. No blocks inside lists. Other formatting is off inside code; the floating highlight ignores code.
+- Cards: inline code is a small pill. Blocks with 4+ lines start **collapsed** (bar "▶ </> code · N lines" + two faded lines); a click on the bar opens/closes it (not an edit, doesn't select the card), open shows line numbers and **Copy**. Open blocks are remembered for the session (`ui.cbOpen`, by code text). A Notes search that matches inside a block opens it. Blocks of up to 3 lines are always open, no bar. Light colours (`hiCode()`): comments, strings, JS/SQL keywords, HTML tags.
+- The "</> Code" switch on exercise answers stays as it is (René).
+
+**Tests** (4 Dec 2026, app's built-in browser, real keys where it matters, test data only): diary field, Save entry (draft, task open), Save and ✓ Done, edit by double-click with no "edited", Diary filters and History count; `-`+Space list, Tab / Enter-on-empty sub-items, his nested numbered example; `` ` `` shortcut, toolbar inline code, ```` ``` ```` + Enter block, Tab and leaving the block, save as markers, collapse/expand, Copy shown when open, search opening a block, floating highlight on a card with code, old text `2*3*4` and an escaped backtick. Not tested: real Brave, Grammarly inside code.
