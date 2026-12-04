@@ -691,6 +691,9 @@ function serialize(el) {
     [...c.children].forEach(li => {
       if (li.nodeName === "UL" || li.nodeName === "OL") { serList(li); return; }
       if (li.nodeName !== "LI") return;
+      // an item with no text of its own, only a list inside ("• 1." made by older switches): just its list
+      const own = [...li.childNodes].filter(x => !/^(UL|OL)$/.test(x.nodeName)).map(x => x.textContent).join("").replace(/\u200b/g, "").trim();
+      if (!own && li.querySelector(":scope > ul, :scope > ol")) { depth--; [...li.children].forEach(x => { if (/^(UL|OL)$/.test(x.nodeName)) serList(x); }); depth++; return; }
       const s0 = out.length; out += ind + (tag === "OL" ? `${i++}. ` : "- ");
       const s1 = out.length; walk(li);
       if (!out.slice(s1).trim()) { out = out.slice(0, s0); if (tag === "OL") i--; } else if (!out.endsWith("\n")) out += "\n";
@@ -829,11 +832,16 @@ function fmtRefresh() {
   if (!w) return;
   // the composer's 🖼 adds images to the question, not to its answer
   const img = w.querySelector('[data-fcmd="img"]'); if (img) img.disabled = ed.id === "cAns";
-  ["bold", "italic", "underline", "insertUnorderedList", "insertOrderedList"].forEach(c => {
+  ["bold", "italic", "underline"].forEach(c => {
     let on = false; try { on = document.queryCommandState(c); } catch (e) {}
     w.querySelector(`[data-fcmd="${c}"]`).classList.toggle("on", on);
   });
   const n = s.getRangeAt(0).startContainer, k = colorAt(n, ed);
+  // list buttons: only the list the cursor is directly in (queryCommandState also counts the outer list, so in a
+  // bullet sub-list of a numbered list both buttons used to look on)
+  const li = elOf(n) && elOf(n).closest("li"), lt = li && ed.contains(li) ? li.parentElement.nodeName : "";
+  w.querySelector('[data-fcmd="insertUnorderedList"]').classList.toggle("on", lt === "UL");
+  w.querySelector('[data-fcmd="insertOrderedList"]').classList.toggle("on", lt === "OL");
   w.querySelector('[data-fcmd="hl"]').classList.toggle("on", hlAt(n, ed));
   w.querySelector('[data-fcmd="code"]').classList.toggle("on", !!codeAt(n, ed));
   w.querySelector(".fb.color .a i").style.background = k ? FCOLORS[k] : "";
@@ -966,6 +974,7 @@ document.addEventListener("click", e => {
   if (d.fcmd === "img") { closePops(); ui.imgTarget = w.dataset.fmt; $("#imgFile").click(); return; }
   if (d.fcmd === "hl") { closePops(); toggleHl(ed); return; }
   if (d.fcmd === "code") { closePops(); toggleCode(ed); return; }
+  if (d.fcmd === "insertUnorderedList" || d.fcmd === "insertOrderedList") { closePops(); listCmd(ed, d.fcmd); return; }
   if (d.fcmd) { closePops(); fmtExec(ed, d.fcmd); return; }
   if (d.pop) {
     const p = w.querySelector(`.pop[data-p="${d.pop}"]`), was = !p.hidden; closePops();
@@ -992,6 +1001,25 @@ function listShortcut(e) {
   document.execCommand(kind);
   fmtRefresh();
   return true;
+}
+// • / 1. buttons. On a sub-item Chrome's own command builds odd lists (a numbered list inside a bullet, "• 1."),
+// so there we do it ourselves: the other type switches the whole sub-list, the same type takes the item back
+// to the main level. On the main level the browser's command is fine.
+function listCmd(ed, cmd) {
+  const cur = getSelection();
+  if (cur.rangeCount && ed.contains(cur.anchorNode)) ed.focus(); else fmtRestore(ed);
+  const s = getSelection(), li = s.rangeCount && elOf(s.anchorNode)?.closest("li");
+  if (!li || !ed.contains(li) || !isSubItem(li, ed)) { fmtExec(ed, cmd, null, true); return; }
+  const want = cmd === "insertOrderedList" ? "OL" : "UL", list = li.parentElement;
+  if (list.nodeName === want) { document.execCommand("outdent"); fmtRefresh(); return; }
+  const r = s.getRangeAt(0), a = [r.startContainer, r.startOffset], b = [r.endContainer, r.endOffset];
+  const nl = document.createElement(want.toLowerCase());
+  list.replaceWith(nl);
+  while (list.firstChild) nl.appendChild(list.firstChild);
+  const r2 = document.createRange(); r2.setStart(...a); r2.setEnd(...b);
+  s.removeAllRanges(); s.addRange(r2); ui.lastRange = r2.cloneRange();
+  ed.dispatchEvent(new Event("input", { bubbles: true })); // like any other change: drafts and "Sure?" follow it
+  fmtRefresh();
 }
 // Is this list item on the sub-level (its list sits inside another list)?
 function isSubItem(li, ed) { const outer = li.parentElement.parentElement.closest("ul, ol"); return !!outer && ed.contains(outer); }

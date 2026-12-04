@@ -610,3 +610,5 @@ textarea.code{background:#fbf9f4}
 .cb-body .k{color:#9559b8}.cb-body .s{color:#507e41}.cb-body .c{color:#a99a86;font-style:italic}.cb-body .t{color:#4275af}
 .editor pre.cb-ed{margin:6px 0;border:1px dashed var(--code-line);border-radius:8px;background:var(--code-bg);padding:8px 12px;
   font:12.5px/1.55 var(--mono);color:var(--code-ink);white-space:pre-wrap;tab-size:2}
+/* sub-lists keep filled bullets (René, 4 Dec 2026), not the browser's empty circles */
+.card ul ul,.card ol ul,.preview ul ul,.preview ol ul,.editor ul ul,.editor ol ul{list-style-type:disc}

@@ -61,7 +61,7 @@ A digital bullet journal to follow René's vibe-coding study plan day by day (Re
 
 - **📓 Diary tasks** (`R` tasks starting with "Diario:") have a writing field like exercises, with guiding sub-questions (` > ` in `plan.js`). **Save entry** = draft, task stays open; **Save and ✓ Done** = save + tick, also with an empty entry (writing is optional). Saved as a `diary` note, card like the exercise card. 🔀 icon for "Commit e push": later.
 - **No checkbox on the current task card** (it has ✓ Done).
-- **Lists:** one sub-level (Tab / Shift+Tab, Enter on an empty sub-item goes back).
+- **Lists:** one sub-level (Tab / Shift+Tab, Enter on an empty sub-item goes back). On a sub-item, • / 1. switch the whole sub-list; sub-list bullets are filled.
 - **Code:** `</>` button / ⌘E (inline pill or block), `` `text` `` and ```` ``` ```` + Enter shortcuts. Blocks of 4+ lines collapsed on cards, click the bar to open (line numbers, Copy). The "</> Code" switch on exercise answers stays.
 
 ### Exercise answers (published 24 Nov 2026)
