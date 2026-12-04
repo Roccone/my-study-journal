@@ -284,13 +284,18 @@ function resumeLast() {
 }
 // Il tag del tipo di task è un'icona; il nome compare come tooltip (hover o clic)
 const TICON = { L: "📖", E: "✏️", P: "🛠️", C: "🔍", R: "📓" };
-function pill(type) { return `<span class="pill ico ${type}" data-tip="${TYPES[type] || ""}">${TICON[type] || "•"}</span>`; }
+// "Commit…" journal tasks (commit, commit e push) get their own 🔀 icon (still type R, same colour and points)
+const isCommit = (type, text) => type === "R" && /^Commit\b/i.test(text || "");
+function pill(type, text) {
+  const c = isCommit(type, text);
+  return `<span class="pill ico ${type}" data-tip="${c ? "Commit" : TYPES[type] || ""}">${c ? "🔀" : TICON[type] || "•"}</span>`;
+}
 function taskRow(id, o = {}) {
   const t = TASK[id]; if (!t) return "";
   const done = isDone(id);
   const copy = t.type === "C" && !o.disabled ? `<button class="btn copy" data-copy="${t.day.step.n}">copia richiesta</button>` : "";
   return `<label class="task ${done ? "done" : ""}"><input type="checkbox" class="chk" data-task="${id}" ${done ? "checked" : ""} ${o.disabled ? "disabled" : ""}>
-    <span class="t">${pill(t.type)}${esc(t.text)}${tlinks(t)}${o.disabled ? "" : movedTag(id)}${o.ctx ? `<br><small style="color:var(--faint)">Scaglione ${t.day.step.n} · day ${t.day.di + 1}</small>` : ""}</span>${copy}</label>`;
+    <span class="t">${pill(t.type, t.text)}${esc(t.text)}${tlinks(t)}${o.disabled ? "" : movedTag(id)}${o.ctx ? `<br><small style="color:var(--faint)">Scaglione ${t.day.step.n} · day ${t.day.di + 1}</small>` : ""}</span>${copy}</label>`;
 }
 
 /* --- Full plan --- */
@@ -394,7 +399,7 @@ function histHead(sx, cont) {
 }
 function histRow(id) {
   const t = TASK[id];
-  return `<div class="hs-row"><span class="hs-ok">✓</span><span class="hs-t">${pill(t.type)}${esc(t.text)}${tlinks(t)}</span><span class="hs-tm">${fmtTime(D.done[id].at)}</span></div>`;
+  return `<div class="hs-row"><span class="hs-ok">✓</span><span class="hs-t">${pill(t.type, t.text)}${esc(t.text)}${tlinks(t)}</span><span class="hs-tm">${fmtTime(D.done[id].at)}</span></div>`;
 }
 function histPaginate(body) {
   const W = body.clientWidth, H = body.clientHeight, list = histSessions();
@@ -1238,7 +1243,7 @@ function renderToday(L, R) {
       const c = TASK[cur];
       const anim = ui.lastCurrent !== cur; ui.lastCurrent = cur;
       body += `<div class="current-task ${anim ? "anim" : ""}"><div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">Scaglione ${c.day.step.n} · ${esc(c.day.step.title)}</div>
-        <div class="row" style="align-items:flex-start"><div class="t">${pill(c.type)}${esc(c.text)}${tlinks(c)}${movedTag(cur)}</div></div>
+        <div class="row" style="align-items:flex-start"><div class="t">${pill(c.type, c.text)}${esc(c.text)}${tlinks(c)}${movedTag(cur)}</div></div>
         ${c.type === "E" ? exerciseField(cur) : isDiary(cur) ? diaryField(cur) : ""}
         ${isDiary(cur) ? "" : `<div class="act">${c.type === "C" ? `<button class="btn" data-copy="${c.day.step.n}">📋 copia richiesta</button>` : ""}<button class="btn primary" data-complete="${cur}">✓ Done</button></div>`}</div>`;
     } else if (tasks.length) {
@@ -1367,7 +1372,7 @@ function renderHome(L, R) {
       <div class="progress"><i style="width:${xp / max * 100}%"></i></div>
       <div class="chart-wrap"><div class="chart-scroll" id="chartScroll">${handChart()}</div></div>
       <div class="next-lab">Next task</div>
-      ${nt ? `<div class="next-card">${pill(nt.type)}${esc(nt.text)}${tlinks(nt)}<div class="next-ctx">Scaglione ${nt.day.step.n} · ${esc(nt.day.step.title)}</div></div>` : `<div class="next-card done">All done for today. お疲れ様!</div>`}
+      ${nt ? `<div class="next-card">${pill(nt.type, nt.text)}${esc(nt.text)}${tlinks(nt)}<div class="next-ctx">Scaglione ${nt.day.step.n} · ${esc(nt.day.step.title)}</div></div>` : `<div class="next-card done">All done for today. お疲れ様!</div>`}
     </div>`;
     if (c && c.view) {
       const v = c.view;

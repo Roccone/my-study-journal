@@ -174,7 +174,7 @@ Mockups approved by René on 4 Dec 2026: `mockups/diary-entries.html`, `mockups/
 - A diary task is an `R` task whose text starts with `Diario:` (`isDiary()`). Other `R` tasks (commit and push…) are unchanged. In `plan.js` the 9 diary prompts were reworded; guiding sub-questions follow the question after ` > ` (parsed into `TASK[id].prompts`). Task ids didn't change.
 - On the current task card: sub-questions, toolbar (no 🖼), editor `#exAns` (same field as exercises, draft kept in `ui.exDraft`), **Save entry** (`#exSave`, draft: the task stays open) and **Save and ✓ Done** (`#dySaveDone`, saves if there is text, then ticks; with an empty entry it just ticks: writing is optional, René's choice). ⌘Enter = save, ⌘⇧Enter = save and tick. No "✓ Done" button and no "</> Code" on diary tasks.
 - Note `{ type: "diary", taskId, text: question (without "Diario:", capitalised), answer }`, one per task, same card and behaviour as exercise cards (`exerciseCardHtml()`): 📓 icon, blue-grey left edge, handwritten title. "Diary" filter in Daily tasks and in the Notes column of the Notes section; History says "+ 1 diary entry".
-- Later (René): a 🔀 icon for the "Commit e push" tasks.
+- 🔀 icon for "Commit…" tasks (`isCommit()` in `pill()`): done 4 Dec 2026. They stay plain tasks with "✓ Done", no writing field (René).
 
 **No checkbox on the current task card** (René): it already has ✓ Done. The rows of done tasks and "all tasks" keep their checkboxes.
 

@@ -44,7 +44,7 @@ A digital bullet journal to follow René's vibe-coding study plan day by day (Re
 - **Editing notes (24 Nov, keys changed 30 Nov):** double-click a note or question → edit mode with the cursor where clicked (Daily tasks and Notes; History and Trash stay read-only). Double-click a question's answer → edit the answer. Esc = cancel (asks first if the text changed), ⌘Enter, ✓ Save or click outside = save, Enter = new line. Answers (phase 4) use the same keys. If the text is emptied, click outside cancels (old text stays). The ✍🏻 button stays. Saves (and shows "edited") only if the text changed.
 - **Add buttons:** "+ 📝" and "+ ❓" (left page of Daily tasks) are secondary light-brown buttons (`.btn.add`, background `#e8dac6`, text `#6e5139`, hover `#8b6a4c` with white text), icon only, tooltip "New note" / "New question" on hover (mouse devices only).
 - **Note filters (Daily tasks):** the filter row is always visible. With at most one type: "Filter:" + "All notes" disabled. With 2+ types: "Filter: All notes · Notes · Questions · Exercises" (only the types present that day); after adding a note it goes back to "All notes"; if the selected type disappears, back to "All notes". Filters are tertiary buttons (`.ftag`), bold text only, no background: normal = light brown `#b39c83`, selected = violet (`--brown`) + underline. The Notes section has two columns (Notes / Questions) and an "All · Notes · Exercises" filter above the Notes column (`ui.nfCol`).
-- **Task tags:** icon instead of text (📖 lesson, ✏️ exercise, 🛠️ project, 🔍 check, 📓 journal), colour by type; the name shows as a tooltip on hover or click (click outside or mouse-out closes it; the click doesn't tick the task).
+- **Task tags:** icon instead of text (📖 lesson, ✏️ exercise, 🛠️ project, 🔍 check, 📓 journal; 🔀 for journal tasks starting with "Commit", 4 Dec 2026), colour by type; the name shows as a tooltip on hover or click (click outside or mouse-out closes it; the click doesn't tick the task).
 - **Style:** violet palette for text and buttons, green for progress, handwritten font **Patrick Hand** (weight 400) for titles and dates, paper `#fefdfa`, soft page animations. Patrick Hand replaced Caveat on 30 Nov 2026: every `--hand` size was reduced by ~15% and bold weights dropped to 400.
 
 ### Note formatting (phases 1–2, 30 Nov 2026; 3–4, 1 Dec 2026)
@@ -59,7 +59,7 @@ A digital bullet journal to follow René's vibe-coding study plan day by day (Re
 
 ### Diary entries, sub-lists, code pieces (published 4 Dec 2026, PR #5, see `PLAN.md` §10)
 
-- **📓 Diary tasks** (`R` tasks starting with "Diario:") have a writing field like exercises, with guiding sub-questions (` > ` in `plan.js`). **Save entry** = draft, task stays open; **Save and ✓ Done** = save + tick, also with an empty entry (writing is optional). Saved as a `diary` note, card like the exercise card. 🔀 icon for "Commit e push": later.
+- **📓 Diary tasks** (`R` tasks starting with "Diario:") have a writing field like exercises, with guiding sub-questions (` > ` in `plan.js`). **Save entry** = draft, task stays open; **Save and ✓ Done** = save + tick, also with an empty entry (writing is optional). Saved as a `diary` note, card like the exercise card. "Commit…" tasks have no field, only a 🔀 icon (René, 4 Dec 2026).
 - **No checkbox on the current task card** (it has ✓ Done).
 - **Lists:** one sub-level (Tab / Shift+Tab, Enter on an empty sub-item goes back). On a sub-item, • / 1. switch the whole sub-list; sub-list bullets are filled.
 - **Code:** `</>` button / ⌘E (inline pill or block), `` `text` `` and ```` ``` ```` + Enter shortcuts. Blocks of 4+ lines collapsed on cards, click the bar to open (line numbers, Copy). The "</> Code" switch on exercise answers stays.
@@ -85,7 +85,7 @@ Working and published (21 Nov 2026), in daily use by René. Note fixes and exerc
 
 ## Next step
 
-Diary entries, sub-lists and code pieces published on 4 Dec 2026 (PR #5, after René's backup); René tries them in daily use. Later from that work: 🔀 icon for "Commit e push" tasks, highlight the search word inside an opened code block. Grammarly fix published (PR #4). Still to check: whether ⌘⇧H reaches the page. Then pick the next feature from "Pending ideas" (or the "later" list in `PLAN.md` §2).
+Diary entries, sub-lists and code pieces published on 4 Dec 2026 (PR #5, after René's backup); René tries them in daily use. Later from that work: highlight the search word inside an opened code block. Grammarly fix published (PR #4). Still to check: whether ⌘⇧H reaches the page. Then pick the next feature from "Pending ideas" (or the "later" list in `PLAN.md` §2).
 
 ## Notes on sources
 
@@ -113,3 +113,4 @@ Diary entries, sub-lists and code pieces published on 4 Dec 2026 (PR #5, after R
 - 30 Nov 2026 — Phase 2 published (PR #2): toolbar, shortcuts, link field, colours, highlight, new Enter/save/Esc keys.
 - 1 Dec 2026 — Phases 4 (formatted answers) and 3 (floating highlight button) published (PR #3), with sticky toolbar and a fix for ⌘B right after Enter.
 - 4 Dec 2026 — Published (PR #5): 📓 diary entries with clearer prompts, no checkbox on the current task, one list sub-level, inline code and collapsible code blocks.
+- 4 Dec 2026 — 🔀 icon for "Commit…" tasks (no writing field).
