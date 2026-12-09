@@ -612,3 +612,14 @@ textarea.code{background:#fbf9f4}
   font:12.5px/1.55 var(--mono);color:var(--code-ink);white-space:pre-wrap;tab-size:2}
 /* sub-lists keep filled bullets (René, 4 Dec 2026), not the browser's empty circles */
 .card ul ul,.card ol ul,.preview ul ul,.preview ol ul,.editor ul ul,.editor ol ul{list-style-type:disc}
+
+/* 📄 Exercise material (window.MATERIAL in plan.js): a soft paper box on the current task card,
+   or under a task row when its 📄 button is pressed */
+.material{margin:10px 0 4px;padding:10px 12px;background:var(--paper-2);border:1px dashed var(--dot);border-radius:10px}
+.material.in-row{margin:0 6px 8px 32px}
+.mat-h{font-family:var(--hand);font-size:17px;color:var(--brown);margin-bottom:2px}
+.mat-intro{margin:0 0 8px;font-size:13.5px;line-height:1.45;color:var(--ink)}
+/* the live preview looks like a small browser window */
+.mat-prev{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;margin:6px 0}
+.task .mat-btn{font-size:14px;padding:0 4px;margin-left:4px;opacity:.6}
+.task .mat-btn:hover,.task .mat-btn.on{opacity:1;text-decoration:none}

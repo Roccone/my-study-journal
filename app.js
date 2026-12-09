@@ -221,7 +221,7 @@ function rank() {
 /* ---------- stato dell'interfaccia (solo in memoria) ---------- */
 const ui = {
   open: false, section: null, view: { kind: "date", date: today() },
-  composer: null, todayTag: "all", allTasks: false, editing: null, answering: null,
+  composer: null, todayTag: "all", allTasks: false, matOpen: new Set(), matSeen: new Set(), editing: null, answering: null,
   page: { plan: "home", today: "home", notes: "home", history: "home" }, hq: "", hp: null, histSpread: 0, cameFrom: {}, editingHome: null, planSpread: 0, pp: null, pendingBlock: null,
   planOpen: new Set(), planScrolled: false, lastCurrent: null, allAnim: false, selected: null, editText: null, editImages: [], imgTarget: null, lastRange: null, tf: { date: null, q: "" }, nf: { date: null, q: "" }, nfCol: "all", exDraft: null, ansCode: false, cbOpen: new Set(), scroll: {}, lastSection: null, flipping: false
 };
@@ -290,12 +290,35 @@ function pill(type, text) {
   const c = isCommit(type, text);
   return `<span class="pill ico ${type}" data-tip="${c ? "Commit" : TYPES[type] || ""}">${c ? "🔀" : TICON[type] || "•"}</span>`;
 }
+/* --- 📄 Exercise material (window.MATERIAL in plan.js) --- */
+// The material of a task, or null. "same" points to another task's material (two exercises on one change).
+function material(id) {
+  const all = window.MATERIAL || {};
+  const m = all[id];
+  return m && m.same ? all[m.same] || null : m || null;
+}
+// The "📄 Material" box: one line of instructions, a live preview (in a sandboxed iframe, so the
+// exercise's HTML/CSS can't touch the app's own page) and/or the code as a normal code block with Copy.
+function materialBox(id, inRow) {
+  const m = material(id); if (!m) return "";
+  // the code block is "closed" by default for long code; here we want it open the first time it's shown
+  if (m.code && !ui.matSeen.has(m.code)) { ui.matSeen.add(m.code); ui.cbOpen.add(m.code); }
+  // sandbox="" = no scripts, no links: the preview is only a picture of the page
+  const prev = m.preview ? `<iframe class="mat-prev" sandbox="" title="Preview" style="height:${m.height || 160}px" srcdoc="${esc(m.preview)}"></iframe>` : "";
+  const code = m.code && !m.hideCode ? codeBlockHtml(m.code) : "";
+  return `<div class="material ${inRow ? "in-row" : ""}"><div class="mat-h">📄 Material</div>${m.intro ? `<p class="mat-intro">${esc(m.intro)}</p>` : ""}${prev}${code}</div>`;
+}
+
 function taskRow(id, o = {}) {
   const t = TASK[id]; if (!t) return "";
   const done = isDone(id);
   const copy = t.type === "C" && !o.disabled ? `<button class="btn copy" data-copy="${t.day.step.n}">copia richiesta</button>` : "";
+  // tasks with exercise material get a small 📄 button; the box opens below the row (outside the <label>,
+  // otherwise every click on the material would tick the checkbox)
+  const hasMat = !o.disabled && material(id), matOpen = hasMat && ui.matOpen.has(id);
+  const mat = hasMat ? `<button class="btn ter mat-btn ${matOpen ? "on" : ""}" data-mat="${id}" title="${matOpen ? "Hide" : "Show"} the material">📄</button>` : "";
   return `<label class="task ${done ? "done" : ""}"><input type="checkbox" class="chk" data-task="${id}" ${done ? "checked" : ""} ${o.disabled ? "disabled" : ""}>
-    <span class="t">${pill(t.type, t.text)}${esc(t.text)}${tlinks(t)}${o.disabled ? "" : movedTag(id)}${o.ctx ? `<br><small style="color:var(--faint)">Scaglione ${t.day.step.n} · day ${t.day.di + 1}</small>` : ""}</span>${copy}</label>`;
+    <span class="t">${pill(t.type, t.text)}${esc(t.text)}${tlinks(t)}${o.disabled ? "" : movedTag(id)}${o.ctx ? `<br><small style="color:var(--faint)">Scaglione ${t.day.step.n} · day ${t.day.di + 1}</small>` : ""}</span>${mat}${copy}</label>${matOpen ? materialBox(id, true) : ""}`;
 }
 
 /* --- Full plan --- */
@@ -1244,6 +1267,7 @@ function renderToday(L, R) {
       const anim = ui.lastCurrent !== cur; ui.lastCurrent = cur;
       body += `<div class="current-task ${anim ? "anim" : ""}"><div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">Scaglione ${c.day.step.n} · ${esc(c.day.step.title)}</div>
         <div class="row" style="align-items:flex-start"><div class="t">${pill(c.type, c.text)}${esc(c.text)}${tlinks(c)}${movedTag(cur)}</div></div>
+        ${materialBox(cur)}
         ${c.type === "E" ? exerciseField(cur) : isDiary(cur) ? diaryField(cur) : ""}
         ${isDiary(cur) ? "" : `<div class="act">${c.type === "C" ? `<button class="btn" data-copy="${c.day.step.n}">📋 copia richiesta</button>` : ""}<button class="btn primary" data-complete="${cur}">✓ Done</button></div>`}</div>`;
     } else if (tasks.length) {
@@ -1875,6 +1899,8 @@ document.addEventListener("click", e => {
   if (ds.complete) { complete(ds.complete); return; }
   if (ds.continue !== undefined) { if (continueNextDay()) { toast("New day of the plan added ✿"); render(); } return; }
   if (ds.copy) { e.preventDefault(); copyRequest(ds.copy); return; }
+  // 📄 on a task row: show / hide its material (preventDefault so the <label> doesn't tick the task)
+  if (ds.mat) { e.preventDefault(); ui.matOpen.has(ds.mat) ? ui.matOpen.delete(ds.mat) : ui.matOpen.add(ds.mat); render(); return; }
   if (ds.add) { ui.composer = { type: ds.add, text: "", answer: null, images: [] }; render(); return; }
   if (ds.tag) { ui.todayTag = ds.tag; render(); return; }
   if (ds.colTag) { ui.nfCol = ds.colTag; renderNotesLists(); return; }
