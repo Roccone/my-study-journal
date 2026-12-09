@@ -64,7 +64,7 @@ A digital bullet journal to follow René's vibe-coding study plan day by day (Re
 - **Lists:** one sub-level (Tab / Shift+Tab, Enter on an empty sub-item goes back). On a sub-item, • / 1. switch the whole sub-list; sub-list bullets are filled.
 - **Code:** `</>` button / ⌘E (inline pill or block), `` `text` `` and ```` ``` ```` + Enter shortcuts. Blocks of 4+ lines collapsed on cards, click the bar to open (line numbers, Copy). The "</> Code" switch on exercise answers stays.
 
-### 📄 Exercise material (9 Dec 2026, PR open)
+### 📄 Exercise material (published 9 Dec 2026, PR #8)
 
 - Exercises that work on something "Claude sends" (a page with errors, a card, a buggy function, a code change) show a **📄 Material** box on the current task card, above the answer field: one line of instructions, a live **preview** (sandboxed iframe, no scripts) and/or the **code** (normal code block with Copy, open the first time).
 - In task lists (all tasks, Full plan) these tasks have a small 📄 button that opens the box under the row (outside the `<label>`, so clicks don't tick the task).
@@ -121,4 +121,4 @@ Diary entries, sub-lists and code pieces published on 4 Dec 2026 (PR #5, after R
 - 1 Dec 2026 — Phases 4 (formatted answers) and 3 (floating highlight button) published (PR #3), with sticky toolbar and a fix for ⌘B right after Enter.
 - 4 Dec 2026 — Published (PR #5): 📓 diary entries with clearer prompts, no checkbox on the current task, one list sub-level, inline code and collapsible code blocks.
 - 4 Dec 2026 — 🔀 icon for "Commit…" tasks (no writing field).
-- 9 Dec 2026 — 📄 exercise material for the 6 tasks that depend on something Claude sends (PR open, waiting for René's OK).
+- 9 Dec 2026 — 📄 exercise material for the 6 tasks that depend on something Claude sends published (PR #8) after René's OK on the screenshots.
