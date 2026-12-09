@@ -19,7 +19,7 @@ A digital bullet journal to follow René's vibe-coding study plan day by day (Re
 | `index.html` | Structure: cover, pages, tabs (main tabs and block sub-tabs), modal, lightbox |
 | `style.css` | Look (palette, tabs, pages, animations, chart) |
 | `app.js` | All the logic (a single IIFE) |
-| `plan.js` | The day-by-day plan: `window.PLAN` → blocks → steps (scaglioni) → days → tasks, prefixed `L` lesson, `P` project, `E` exercise without AI, `C` check with Claude, `R` journal. Source links go after the text with `\|url` (more than one allowed), shown as badges "Odin ↗", "MDN ↗"… |
+| `plan.js` | The day-by-day plan (+ `window.MATERIAL`, exercise material by task id, at the end): `window.PLAN` → blocks → steps (scaglioni) → days → tasks, prefixed `L` lesson, `P` project, `E` exercise without AI, `C` check with Claude, `R` journal. Source links go after the text with `\|url` (more than one allowed), shown as badges "Odin ↗", "MDN ↗"… |
 | `manifest.json`, `icon-*.png`, `icon.svg` | Web app and icon |
 | `PLAN.md` | Plan of the feature in progress (note formatting; §10 diary entries, sub-lists, code pieces) |
 | `mockups/` | Static design mockups approved before building (`note-formatting.html`, `diary-entries.html`, `code-pieces.html`) |
@@ -63,6 +63,13 @@ A digital bullet journal to follow René's vibe-coding study plan day by day (Re
 - **No checkbox on the current task card** (it has ✓ Done).
 - **Lists:** one sub-level (Tab / Shift+Tab, Enter on an empty sub-item goes back). On a sub-item, • / 1. switch the whole sub-list; sub-list bullets are filled.
 - **Code:** `</>` button / ⌘E (inline pill or block), `` `text` `` and ```` ``` ```` + Enter shortcuts. Blocks of 4+ lines collapsed on cards, click the bar to open (line numbers, Copy). The "</> Code" switch on exercise answers stays.
+
+### 📄 Exercise material (published 9 Dec 2026, PR #8)
+
+- Exercises that work on something "Claude sends" (a page with errors, a card, a buggy function, a code change) show a **📄 Material** box on the current task card, above the answer field: one line of instructions, a live **preview** (sandboxed iframe, no scripts) and/or the **code** (normal code block with Copy, open the first time).
+- In task lists (all tasks, Full plan) these tasks have a small 📄 button that opens the box under the row (outside the `<label>`, so clicks don't tick the task).
+- Data: `window.MATERIAL` at the end of `plan.js`, keyed by task id (`intro`, `code`, `preview`, `height`, `hideCode`, `same`). Tasks don't move, saved data is untouched.
+- Current material: 2-9-1 (3 HTML errors, the same page René got in chat), 3-9-0 (box-sizing: 200px box that is 250px wide), 3-9-1 (kanji card, preview only), 5-9-1 (discount function divides by 10, find it with console.log), 9-4-0 / 9-4-1 (quiz "streak" diff where a wrong answer wipes the record).
 
 ### Exercise answers (published 24 Nov 2026)
 
@@ -114,3 +121,4 @@ Diary entries, sub-lists and code pieces published on 4 Dec 2026 (PR #5, after R
 - 1 Dec 2026 — Phases 4 (formatted answers) and 3 (floating highlight button) published (PR #3), with sticky toolbar and a fix for ⌘B right after Enter.
 - 4 Dec 2026 — Published (PR #5): 📓 diary entries with clearer prompts, no checkbox on the current task, one list sub-level, inline code and collapsible code blocks.
 - 4 Dec 2026 — 🔀 icon for "Commit…" tasks (no writing field).
+- 9 Dec 2026 — 📄 exercise material for the 6 tasks that depend on something Claude sends published (PR #8) after René's OK on the screenshots.

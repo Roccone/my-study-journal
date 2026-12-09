@@ -224,3 +224,116 @@ window.PLAN = [
     ]}
   ]}
 ];
+
+/* ---------- Materiale degli esercizi ----------
+   Some exercises work on something "Claude sends" (a page with errors, a card, a buggy function…).
+   That material lives here, matched to the task by its id "step-day-index" (day and index start at 0),
+   so the tasks in window.PLAN above never move and the ticks stay safe.
+   Each entry can have:
+     intro   – one line that says what to do with the material
+     code    – the code to read / copy (shown as a code block with Copy)
+     preview – HTML drawn live in a small frame, like a mini browser
+     height  – the height of that frame in pixels
+     hideCode – true = show only the preview (e.g. "recreate the card": the code would give the answer away)
+     same    – use the material of another task (e.g. two exercises on the same change) */
+window.MATERIAL = {
+  // Scaglione 2, giorno 10, Esercizio 5
+  "2-9-1": {
+    intro: "Questa pagina ha 3 errori. Trovali e scrivi la versione corretta.",
+    code:
+`<h1>Welcome to my journal</h2>
+<p>Today I studied <strong><em>HTML</strong></em>.
+<ul>
+  <li>Tags</li>
+  <li>Attributes
+</ul>`
+  },
+  // Scaglione 3, giorno 10, Esercizio 3
+  "3-9-0": {
+    intro: "Le due scatole hanno entrambe width: 200px, ma la seconda è più larga. Perché? Quanto è larga davvero?",
+    code:
+`<div class="box uno">Uno</div>
+<div class="box due">Due</div>
+
+<style>
+  .box { width: 200px; background: #e6e0f3; margin-bottom: 10px; }
+  .due { padding: 20px; border: 5px solid #6d5a96; }
+</style>`,
+    preview:
+`<div class="box uno">Uno</div>
+<div class="box due">Due</div>
+<style>
+  body { font-family: sans-serif; margin: 12px; }
+  .box { width: 200px; background: #e6e0f3; margin-bottom: 10px; }
+  .due { padding: 20px; border: 5px solid #6d5a96; }
+</style>`,
+    height: 140
+  },
+  // Scaglione 3, giorno 10, Esercizio 4
+  "3-9-1": {
+    intro: "Ricrea questa card con HTML e CSS, il più simile possibile. Il codice non c'è apposta: misura e prova.",
+    preview:
+`<div class="card">
+  <div class="kanji">山</div>
+  <div class="info">
+    <h2>Mountain</h2>
+    <p>やま · yama</p>
+    <span class="tag">N5</span>
+  </div>
+</div>
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 24px; background: #f4f1ea; }
+  .card { display: flex; align-items: center; gap: 20px; width: 280px; padding: 20px;
+          background: white; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+  .kanji { font-size: 64px; line-height: 1; color: #6d5a96; }
+  h2 { margin: 0 0 4px; font-size: 20px; color: #333; }
+  p { margin: 0 0 10px; color: #777; font-size: 14px; }
+  .tag { background: #d9ecd5; color: #3c6b35; font-size: 12px; font-weight: bold;
+         padding: 3px 10px; border-radius: 999px; }
+</style>`,
+    height: 165,
+    hideCode: true
+  },
+  // Scaglione 5, giorno 10, Esercizio 4
+  "5-9-1": {
+    intro: "Questa funzione dovrebbe dare 40, ma dà -50. Usa console.log dentro la funzione per scoprire dove sbaglia, poi correggila.",
+    code:
+`// Prezzo scontato: prezzo 50 €, sconto 20% → dovrebbe dare 40
+function prezzoScontato(prezzo, sconto) {
+  const risparmio = prezzo * sconto / 10;
+  const finale = prezzo - risparmio;
+  return finale;
+}
+
+console.log(prezzoScontato(50, 20)); // atteso 40`
+  },
+  // Scaglione 9, giorno 5, Esercizi 1 e 2 (stessa modifica)
+  "9-4-0": {
+    intro: "Claude ha aggiunto al quiz una \"serie\" di risposte giuste di fila, con il record salvato. Le righe con + sono nuove, quelle con - sono state tolte. C'è un errore: trovalo (Esercizio 2).",
+    code:
+`  let punteggio = 0;
++ let serie = 0;
++ let record = Number(localStorage.getItem("record")) || 0;
+
+  function controllaRisposta(risposta) {
+-   if (risposta === domanda.romaji) {
++   if (risposta.trim().toLowerCase() === domanda.romaji) {
+      punteggio++;
++     serie++;
++     if (serie > record) {
++       record = serie;
++       localStorage.setItem("record", record);
++     }
++   } else {
++     record = 0;
+    }
++   mostraSerie();
+  }
+
++ function mostraSerie() {
++   document.querySelector("#serie").textContent =
++     "Serie: " + serie + " · record: " + record;
++ }`
+  },
+  "9-4-1": { same: "9-4-0" }
+};
